@@ -29,8 +29,8 @@ export function showProblem(error) {
   }[error.message] ?? (notSignedIn
     ? ["You are not signed in", "This page opens after you connect. Start from the first page."]
     : ["The sign-in did not finish", `Nothing was loaded. The sandbox or the browser said: ${error.message}`]);
-
-  for (const part of ["#loading", "#record", "#bar"]) $(part).hidden = true;
+  for (const part of ["#loading", "#record", "#bar", ".skip", ".top nav"]) $(part).hidden = true;
+  $("#signout").hidden = notSignedIn;
   $("#problem").hidden = false;
   $("#problem").replaceChildren(
     el("h1", {}, title),
