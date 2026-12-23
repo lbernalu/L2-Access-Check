@@ -19,6 +19,7 @@ Student project for the HL7 FHIR App Builder Credential, Fall 2026. Every patien
 | Launch mode | Standalone launch, patient. Start from the app. Do not start from the launcher page. |
 | Settings to type in | None. The public settings are already in [js/config.js](js/config.js). |
 | Password | The sandbox fills one in. Leave it as it is. |
+| Browser | Chrome or Edge. The app was tested in their engine (Chromium). [Mozilla's compatibility data](https://github.com/mdn/browser-compat-data) lists what it needs in Safari 16.2 and Firefox 113 or later, but it was not tested there. |
 
 **Steps**
 
