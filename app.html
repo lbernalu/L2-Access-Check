@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your record | L2 Access Check</title>
+  <!-- The browser may load files only from this site, and may send requests only to the sandbox. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://launch.smarthealthit.org; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script defer src="vendor/fhirclient/fhir-client.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#record">Skip to the record</a>
+  <header class="top">
+    <a class="brand" href="index.html"><img src="img/mark.svg" alt="" width="30" height="30">L2 Access Check</a>
+    <nav aria-label="On this page">
+      <a href="#record">Record</a>
+      <a href="#slip">Slip</a>
+      <a href="#signin">Sign-in</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <span class="tag">Practice data</span>
+    <button id="signout" type="button">Sign out</button>
+  </header>
+
+  <main>
+    <div id="loading" class="center" role="status">
+      <h1>Reading the record</h1>
+      <p>Finishing the sign-in, then asking for five lists.</p>
+      <div class="wait"></div>
+    </div>
+
+    <div id="problem" class="center" role="alert" hidden></div>
+
+    <div id="record" hidden>
+      <div class="title">
+        <h1 id="who" tabindex="-1"></h1>
+        <p id="when"></p>
+      </div>
+
+      <div class="desk">
+        <div class="paper">
+          <section class="gaps" aria-labelledby="gaps-title">
+            <h2 id="gaps-title">Ask about these first</h2>
+            <ul id="gaps"></ul>
+          </section>
+          <div id="form"></div>
+        </div>
+
+        <aside id="slip" class="stub" aria-labelledby="slip-title">
+          <div class="stub-inside">
+            <h2 id="slip-title">Front desk slip</h2>
+            <p id="progress" class="progress"></p>
+            <div id="code" class="code"></div>
+            <div class="actions">
+              <button id="print" class="go" type="button">Print</button>
+              <button id="save" type="button">Save IPS file</button>
+            </div>
+            <p id="saved" class="small" role="status"></p>
+            <div id="slip-text" class="slip-text"></div>
+
+            <div class="controls">
+              <p class="small">The code holds the words on this slip. It has no password, so anyone who scans it can read them.</p>
+              <details>
+                <summary>Leave something off</summary>
+                <fieldset id="share"><legend>Put these on the slip and in the file</legend></fieldset>
+              </details>
+              <details>
+                <summary>What the scanner reads</summary>
+                <pre id="scanner-text" tabindex="0"></pre>
+              </details>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <section id="signin" class="panel" aria-labelledby="signin-title">
+        <h2 id="signin-title">How this app signed in</h2>
+        <div id="signin-body"></div>
+      </section>
+
+      <section id="limits" class="panel" aria-labelledby="limits-title">
+        <h2 id="limits-title">What this app cannot do</h2>
+        <ul>
+          <li>It works with made-up patients only. It is not connected to a real clinic and is not ready for real health information.</li>
+          <li>It reads five lists. It does not read lab results, visits or notes, so this is not a whole record.</li>
+          <li>It reads medicine orders. An order does not prove that you take the medicine.</li>
+          <li>It compares one thing across lists: an epinephrine auto-injector with no current allergy on file. It does not check allergies or drugs, and it gives no medical advice.</li>
+          <li>It cannot change the clinic's record. Your answers stay in this tab, on your slip and in the file you save.</li>
+          <li>Sign out clears this tab. The sandbox's token still ends on its own after one hour.</li>
+        </ul>
+        <h3>Planned</h3>
+        <ul>
+          <li>A SMART Health Link, so the code opens the IPS file and can be turned off later. That needs a server, and this app has none.</li>
+          <li>Loading the IPS file into a clinic's system. Today the front desk reads the slip.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <p id="bar" class="bar" hidden><span id="bar-progress"></span><a class="button go" href="#slip">See the slip</a></p>
+
+  <footer>
+    <p>Student project with made-up patients (synthetic data). Do not enter real health information. <a href="https://github.com/lbernalu/L2-Access-Check">Code and README on GitHub</a>.</p>
+    <p>HL7 and FHIR are registered trademarks of Health Level Seven International. Their use does not mean HL7 endorses this app.</p>
+  </footer>
+</body>
+</html>

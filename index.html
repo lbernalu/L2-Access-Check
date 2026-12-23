@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>L2 Access Check</title>
+  <meta name="description" content="See what is on file before a visit, write down what is missing, and bring one slip to the front desk. Student project with made-up patients.">
+  <!-- The browser may load files only from this site, and may send requests only to the sandbox. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://launch.smarthealthit.org; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script defer src="vendor/fhirclient/fhir-client.min.js"></script>
+  <script type="module" src="js/connect.js"></script>
+  <script type="module" src="js/sample.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html"><img src="img/mark.svg" alt="" width="30" height="30">L2 Access Check</a>
+    <span class="tag">Practice data</span>
+  </header>
+
+  <main class="start">
+    <div class="pitch">
+      <h1>Check your record before your visit</h1>
+      <p class="lead">Front desks ask the same questions visit after visit: insurance, allergies, medicines. This app shows you, the patient, what is already on file. It points out what is missing and puts your answers on one slip for the front desk.</p>
+
+      <button id="connect" class="button go" type="button">Connect to a practice record</button>
+      <p id="message" class="message" role="status"></p>
+
+      <h2>How to try it</h2>
+      <ol class="how">
+        <li>Press Connect. The SMART Health IT sandbox opens.</li>
+        <li>Pick <strong>Mr. Bill Reinger</strong> or <strong>Mr. Fidel Bins</strong>. Leave the password as it is and press Login.</li>
+        <li>Press Approve. You come back here with that patient's record.</li>
+      </ol>
+      <p class="notice"><strong>Student project.</strong> Every patient here is made up (synthetic data). Do not enter real health information.</p>
+    </div>
+
+    <figure class="sample">
+      <div class="sheet">
+        <div class="sheet-form">
+          <p class="sheet-title">On file</p>
+          <dl>
+            <div><dt>Insurance</dt><dd class="gap">No records came back</dd></div>
+            <div><dt>Allergies</dt><dd class="gap">No records came back</dd></div>
+            <div><dt>Medicines</dt><dd>2 current</dd></div>
+            <div><dt>Health problems</dt><dd>1 current</dd></div>
+            <div><dt>Vaccines</dt><dd>7 doses</dd></div>
+          </dl>
+        </div>
+        <div class="sheet-stub">
+          <p class="sheet-title">Front desk slip</p>
+          <div id="sample-words">
+            <p>Allergies: none on file, but the medicines include an epinephrine auto-injector.</p>
+            <p>Patient says: "Peanuts. My throat swells."</p>
+          </div>
+          <div id="sample-code" class="code"></div>
+        </div>
+      </div>
+      <figcaption>Example with a made-up patient. The code holds the words on the slip.</figcaption>
+    </figure>
+  </main>
+
+  <footer>
+    <p>Student project for the HL7 FHIR App Builder Credential. <a href="https://github.com/lbernalu/L2-Access-Check">Code and README on GitHub</a>.</p>
+    <p>HL7 and FHIR are registered trademarks of Health Level Seven International. Their use does not mean HL7 endorses this app.</p>
+  </footer>
+</body>
+</html>
