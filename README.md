@@ -12,14 +12,14 @@ Student project for the HL7 FHIR App Builder Credential, Fall 2026. Every patien
 
 ## Launch instructions
 
-| | |
+| What | Value |
 |---|---|
 | First URL to open | https://lbernalu.github.io/L2-Access-Check/ |
 | Sandbox | SMART Health IT sandbox, `launch.smarthealthit.org`, FHIR R4 |
 | Launch mode | Standalone launch, patient. Start from the app. Do not start from the launcher page. |
 | Settings to type in | None. The public settings are already in [js/config.js](js/config.js). |
 | Password | The sandbox fills one in. Leave it as it is. |
-| Browser | Chrome or Edge. The app was tested in their engine (Chromium). [Mozilla's compatibility data](https://github.com/mdn/browser-compat-data) lists what it needs in Safari 16.2 and Firefox 113 or later, but it was not tested there. |
+| Browser | Chrome or Edge. The app was tested in their engine (Chromium), not in Safari or Firefox. By [Mozilla's compatibility data](https://github.com/mdn/browser-compat-data), Safari 16.2 and Firefox 113 or later have every feature it needs. |
 
 **Steps**
 
@@ -255,7 +255,7 @@ sequenceDiagram
 
 ## Requirement 6: "Kill the Clipboard" feature
 
-The app is for patients, and the front desk slip replaces the paper form they fill in again at each visit.
+The app is for patients. The front desk slip is meant to take the place of the paper form they fill in again at each visit.
 
 **What it shares.** Name, birth date, what to check, the patient's answers, and a short summary of what is on file. The patient chooses which lists go on it. If a list is left off, the slip says it was left off and gives no hint of what is in it.
 
@@ -302,10 +302,10 @@ There is no build step and no server. GitHub Pages serves these files as they ar
 
 ## Credits
 
-| | |
+| What | Who and license |
 |---|---|
 | [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2 | Boston Children's Hospital, Apache 2.0. Not changed. |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | Kazuhiko Arase, MIT. The file was renamed from `qrcode.mjs` to `qrcode.js`. Nothing else was changed. |
-| [Inter](https://github.com/rsms/inter) and [Manrope](https://github.com/sharanda/manrope) | Fonts, SIL Open Font License 1.1 |
+| [Inter](https://github.com/rsms/inter) and [Manrope](https://github.com/googlefonts/manrope) | Fonts, SIL Open Font License 1.1 |
 
 HL7 and FHIR are registered trademarks of Health Level Seven International. Their use does not mean HL7 endorses this app. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
