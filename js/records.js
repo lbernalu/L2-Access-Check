@@ -106,6 +106,17 @@ export async function loadList(client, type) {
   }
 }
 
+// Asks for the patient and the five lists at the same time, and waits until all six are back.
+export async function loadRecord(client) {
+  const requests = [loadPatient(client)];
+  for (const list of LISTS) requests.push(loadList(client, list.type));
+  const answers = await Promise.all(requests);
+
+  const lists = {};
+  for (let i = 0; i < LISTS.length; i++) lists[LISTS[i].type] = answers[i + 1]; // answers[0] is the patient
+  return { client: client, person: answers[0], lists: lists, loadedAt: new Date() };
+}
+
 // The server can send a long list in pages. pageLimit: 0 (above) tells the library to get all of them.
 // This puts the records from every page in one list, with the newest first.
 function recordsIn(pages, type) {

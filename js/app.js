@@ -1,5 +1,5 @@
 // The page the sandbox sends the browser back to (the redirect URI).
-import { LISTS, loadPatient, loadList } from "./records.js";
+import { loadRecord } from "./records.js";
 import { showRecord, showProblem } from "./page.js";
 
 async function start() {
@@ -16,13 +16,8 @@ async function start() {
   if (client.state.expiresAt * 1000 < Date.now()) throw new Error("expired");
 
   // Ask for the patient and the five lists. The library adds the access token to every request.
-  const requests = [loadPatient(client)];
-  for (const list of LISTS) requests.push(loadList(client, list.type));
-  const answers = await Promise.all(requests); // wait until all six are back
-
-  const lists = {};
-  for (let i = 0; i < LISTS.length; i++) lists[LISTS[i].type] = answers[i + 1]; // answers[0] is the patient
-  showRecord({ client: client, person: answers[0], lists: lists, loadedAt: new Date() });
+  const record = await loadRecord(client);
+  showRecord(record);
 }
 
 start().catch((error) => {

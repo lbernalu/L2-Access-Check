@@ -73,7 +73,7 @@ These steps were followed from beginning to end on December 24, 2026, on the liv
 
 - Five more kinds of records ([js/records.js, line 4](js/records.js#L4-L58)).
 - Four outcomes for each list: found, empty, not allowed, did not load ([js/records.js, line 85](js/records.js#L85-L107)).
-- **Ask about these first**, which turns gaps in the record into questions for the visit ([js/records.js, line 318](js/records.js#L318-L333)).
+- **Ask about these first**, which turns gaps in the record into questions for the visit ([js/records.js, line 329](js/records.js#L329-L344)).
 - The patient's own answers, kept apart from the chart ([js/page.js, line 205](js/page.js#L205-L231)).
 - The front desk slip and its QR code ([js/slip.js](js/slip.js)).
 - The IPS file ([js/ips.js](js/ips.js)).
@@ -106,11 +106,12 @@ For the patient I only ask for five fields: `_elements=name,birthDate,telecom,ad
 
 **Where to look in the code**
 
+- Send all six requests: [js/records.js, line 109](js/records.js#L109-L118)
 - Ask for the patient: [js/records.js, line 73](js/records.js#L73-L83)
 - Ask for one list and read every page of it: [js/records.js, line 91](js/records.js#L91-L107)
-- Check that a record is about this patient: [js/records.js, line 147](js/records.js#L147-L153)
-- Follow a medicine to its health problem: [js/records.js, line 231](js/records.js#L231-L244)
-- Compare allergies and medicines: [js/records.js, line 354](js/records.js#L354-L373)
+- Check that a record is about this patient: [js/records.js, line 158](js/records.js#L158-L164)
+- Follow a medicine to its health problem: [js/records.js, line 242](js/records.js#L242-L255)
+- Compare allergies and medicines: [js/records.js, line 365](js/records.js#L365-L384)
 
 ---
 
@@ -134,7 +135,7 @@ I use [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2, the SMART 
 - `patient/Condition.s`: health problems.
 - `patient/Immunization.s`: vaccines.
 
-A server can grant fewer scopes than I asked for. The token response says which ones I got, and my app checks that list before every request ([js/records.js, line 122](js/records.js#L122-L136)). If a scope is missing, it doesn't send the request. The page says "Not allowed to read" instead of showing an empty list. This sandbox grants all seven when you press Approve, so the other case was tested by changing the token response in a test browser.
+A server can grant fewer scopes than I asked for. The token response says which ones I got, and my app checks that list before every request ([js/records.js, line 133](js/records.js#L133-L147)). If a scope is missing, it doesn't send the request. The page says "Not allowed to read" instead of showing an empty list. This sandbox grants all seven when you press Approve, so the other case was tested by changing the token response in a test browser.
 
 **Redirect URI.** `https://lbernalu.github.io/L2-Access-Check/app.html`. That's the page the browser comes back to after the sign-in. It has to match the registered address exactly. The one-time code gets delivered there, so if the server accepted any address, the code could end up on someone else's site. See [js/config.js, line 12](js/config.js#L12-L13).
 

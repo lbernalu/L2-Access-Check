@@ -1,7 +1,7 @@
 // Checks how the app reads records. It uses small made-up records, no browser and no network.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LISTS, canRead, detailsOf, dropOldAnswers, findGaps, isPast, loadList, loadPatient, nameOf, questionFor, rowsFor, showDate, whoIs } from "../js/records.js";
+import { LISTS, canRead, detailsOf, dropOldAnswers, findGaps, isPast, loadList, loadPatient, loadRecord, nameOf, questionFor, rowsFor, showDate, whoIs } from "../js/records.js";
 
 console.error = () => {}; // some tests break a request on purpose, and the app logs that
 
@@ -73,6 +73,21 @@ test("found: the app reads every page, and asks for this patient only", async ()
   assert.equal(list.state, "found");
   assert.equal(list.items.length, 2);
   assert.deepEqual(client.asked, ["AllergyIntolerance?patient=p1"]);
+});
+
+test("the app sends six requests, all for the same patient", async () => {
+  const client = fakeClient([page()], "patient/*.rs");
+  const record = await loadRecord(client);
+  assert.deepEqual(client.asked, [
+    "Patient/p1?_elements=name,birthDate,telecom,address,communication",
+    "Coverage?patient=p1",
+    "AllergyIntolerance?patient=p1",
+    "MedicationRequest?patient=p1",
+    "Condition?patient=p1",
+    "Immunization?patient=p1",
+  ]);
+  assert.equal(record.person.state, "found");
+  for (const list of LISTS) assert.equal(record.lists[list.type].state, "none");
 });
 
 test("none: the server answered with an empty list", async () => {
