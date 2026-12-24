@@ -6,7 +6,7 @@ This app is for the patient. You sign in before the visit and see what's on file
 
 **Open the app: https://lbernalu.github.io/L2-Access-Check/**
 
-This is my student project for the HL7 FHIR App Builder Credential, Fall 2026. Every patient in it is made up (synthetic data). Please don't enter real health information.
+This is a working prototype. It's a student project for the HL7 FHIR App Builder Credential, Fall 2026, and it's only for learning. Every patient in it is made up (synthetic data). Please don't enter real health information.
 
 ![The record page after signing in as Mr. Bill Reinger. A box named Ask about these first says that no current allergy is on file but the medicines include an epinephrine auto-injector. The front desk slip with its QR code is on the right.](img/record.webp)
 
@@ -206,7 +206,7 @@ If the `state` value doesn't match, the sign-in didn't start in this tab, and th
 
 **What my app can't do**
 
-- It's a demo. It's not ready for real health information, and it hasn't had a security review.
+- It's a prototype for learning. It's not ready for real health information, and it hasn't had a security review.
 - It works with one sandbox and two test patients. It was never connected to a real clinic system.
 - It only does standalone launch.
 - It can't change the clinic's record.
