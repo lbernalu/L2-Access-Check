@@ -110,15 +110,14 @@ footer p { max-width: 78ch; margin: 0 0 8px; }
 .sheet dt { font-weight: 700; }
 .sheet dd { margin: 0; text-align: right; }
 .sheet dd.gap { padding: 0 8px; border-radius: 9px 3px 8px 2px; background: var(--yellow); color: var(--on-yellow); font-weight: 700; }
-.sheet-stub { display: grid; grid-template-columns: 1fr 168px; gap: 0 22px; padding: 20px 24px 24px; border-top: 2px dashed var(--soft); background: var(--paper); animation: tear .7s .9s both; }
+.sheet-stub { display: grid; grid-template-columns: 1fr 168px; gap: 0 22px; padding: 20px 24px 24px; border-top: 2px dashed var(--soft); background: var(--paper); }
+.sheet-stub > * { animation: write .5s .8s both; }
 .sheet-stub .sheet-title { grid-column: 1 / -1; }
 .sheet-stub p { margin-bottom: 10px; }
 .sheet-stub .code { width: 168px; }
 .sample figcaption { margin-top: 12px; color: var(--soft); font-size: 16px; }
 
 @keyframes write { from { opacity: 0; transform: translateX(-10px); } }
-@keyframes tear { from { opacity: 0; transform: translateY(-14px); } }
-
 
 /* ---------------------------------------------------------------- waiting, and sign-in problems */
 
