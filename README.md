@@ -258,6 +258,7 @@ My app is for patients. The front desk slip is meant to replace the paper form y
 - [js/signin.js](js/signin.js): the part named "How this app signed in".
 - [js/slip.js](js/slip.js) and [js/code.js](js/code.js): the slip and its QR code.
 - [js/ips.js](js/ips.js): the IPS file.
+- [record.html](record.html), [js/record.js](js/record.js) and [css/record.css](css/record.css): a page for recording the demo on a phone. The app runs on top, the notes sit below. The app doesn't need it.
 - [tests/](tests): tests that don't need a browser or a network.
 
 There's no build step and no server of my own. GitHub Pages serves these files as they are. To run the tests, use `npm test` with Node.js 22 or later. You don't have to install anything.

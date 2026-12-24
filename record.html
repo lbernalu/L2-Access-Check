@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record a demo | L2 Access Check</title>
+  <!-- The browser may load files only from this site. The frame may show only this site and the sandbox. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; frame-src 'self' https://launch.smarthealthit.org; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/record.css">
+  <script type="module" src="js/record.js"></script>
+</head>
+<body class="recording">
+  <!-- This half goes in the video: the app, or its code. -->
+  <main id="stage">
+    <p id="where"></p>
+    <iframe id="app" src="index.html" title="L2 Access Check"></iframe>
+    <ol id="code" aria-label="Code" tabindex="0" hidden></ol>
+    <div id="circle" hidden></div>
+  </main>
+
+  <!-- This half is only for me. It does not go in the video. -->
+  <section id="notes" aria-label="Notes" hidden>
+    <div class="row">
+      <select id="part" aria-label="Go to a part"></select>
+      <span id="clock">0:00</span>
+    </div>
+    <div id="words">
+      <p id="press"></p>
+      <button id="write" type="button"></button>
+      <p id="say"></p>
+      <p id="after"></p>
+    </div>
+    <div class="row">
+      <button id="back" type="button">Back</button>
+      <button id="next" class="go" type="button">Next</button>
+    </div>
+  </section>
+
+  <section id="setup" aria-label="Your notes" hidden>
+    <h1>Record a demo</h1>
+    <label for="text">Paste your notes. One line is one card: what to show | what to press | what to say</label>
+    <textarea id="text" spellcheck="false"></textarea>
+    <button id="use" class="go" type="button">Use these notes</button>
+  </section>
+</body>
+</html>
