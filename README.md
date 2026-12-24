@@ -268,6 +268,6 @@ There's no build step and no server of my own. GitHub Pages serves these files a
 
 - [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2 by Boston Children's Hospital, Apache 2.0. I didn't change it.
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The file was renamed from `qrcode.mjs` to `qrcode.js`. Nothing else was changed.
-- [Inter](https://github.com/rsms/inter) and [Manrope](https://github.com/googlefonts/manrope), the two fonts, SIL Open Font License 1.1.
+- [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), the font, SIL Open Font License 1.1. It was made for readers with low vision.
 
 HL7 and FHIR are registered trademarks of Health Level Seven International. Their use does not mean HL7 endorses this app. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
