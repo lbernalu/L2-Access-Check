@@ -1,5 +1,5 @@
 // The front desk slip. The slip on the page, the printed slip and the QR code all come from buildSlip(),
-// so they always say the same thing.
+// so they never disagree. When the slip is too long for a code, the code gets a shorter version.
 import { LISTS, findGaps, isPast, nameOf, showDate, whoIs } from "./records.js";
 
 // "answers" is what the patient picked and typed. In "share", a list the patient left off is false.

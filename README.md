@@ -59,7 +59,9 @@ These steps were followed from beginning to end on December 24, 2026, on the liv
 
 **Who it's for.** A patient with a visit coming up. The front desk is the second reader, because they get the slip.
 
-**The problem.** You keep answering the same questions, often on paper. And if something is missing from your record, you can find out when you're already standing at the desk.
+**Why it exists.** I work in patient access, the scheduling and registration side of healthcare, and I study health informatics. So I picked a front desk problem. CMS is working on the same one. Its guide says the goal is to "end the redundant paperwork patients fill out at every visit" ([CMS guide](https://www.cms.gov/initiatives/health-technology-ecosystem/overview/health-tech-ecosystem-categories/provider-kill-clipboard-guide)).
+
+**The problem.** You keep answering the same questions, often on paper, even when the answers are already in your record. And if something is missing, you can find out when you're already standing at the desk.
 
 **What you can do with it**
 
@@ -128,12 +130,12 @@ I use [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2, the SMART 
 **Scopes.** What my app asks permission to do. `r` reads one record by its ID. `s` searches a list. I ask for only the one I use, and I never ask to create, update or delete. See [js/config.js, line 15](js/config.js#L15-L24).
 
 - `launch/patient`: asks the server to let someone pick a patient and send me that patient's ID. The sandbox's approve page calls this "Read all data about the selected patient", but it doesn't cover any records ([HL7's definition](https://hl7.org/fhir/smart-app-launch/STU2.2/scopes-and-launch-context.html)). That's why every kind of record below has its own scope.
-- `patient/Patient.r`: reads that one person's details. It doesn't search for people.
-- `patient/Coverage.s`: insurance.
-- `patient/AllergyIntolerance.s`: allergies.
-- `patient/MedicationRequest.s`: medicine orders.
-- `patient/Condition.s`: health problems.
-- `patient/Immunization.s`: vaccines.
+- `patient/Patient.r`: reads that one person's name, birth date and contact details. It doesn't search for people.
+- `patient/Coverage.s`: searches insurance, so you can check your plan before the visit.
+- `patient/AllergyIntolerance.s`: searches allergies, for the list and to compare them with your medicines.
+- `patient/MedicationRequest.s`: searches medicine orders, for the list and for that same comparison.
+- `patient/Condition.s`: searches health problems, for the list and to show what a medicine was ordered for.
+- `patient/Immunization.s`: searches vaccines, for the list.
 
 A server can grant fewer scopes than I asked for. The token response says which ones I got, and my app checks that list before every request ([js/records.js, line 133](js/records.js#L133-L147)). If a scope is missing, it doesn't send the request. The page says "Not allowed to read" instead of showing an empty list. This sandbox grants all seven when you press Approve, so the other case was tested by changing the token response in a test browser.
 
@@ -161,6 +163,8 @@ If the `state` value doesn't match, the sign-in didn't start in this tab, and th
 ---
 
 ## Requirement 4: Accurate and understandable information
+
+**How it shows the information.** The page is written for a patient. It says Medicines, not MedicationRequest. It says Dec 25, 1992, not 1992-12-25. What to ask about comes first. Then there are six numbered parts, and each one says what came back and asks one question. Past items are folded away.
 
 **Missing doesn't mean none.** A list can come back in four ways, and the page keeps them apart:
 
@@ -193,8 +197,8 @@ If the `state` value doesn't match, the sign-in didn't start in this tab, and th
 
 **Secret protection**
 
-- There's no secret to leak. A browser app can't hide one, so mine is registered as a public app and uses PKCE instead.
-- The access token is never in the code, never in this repository and never on the screen. The page only says "Received. Hidden."
+- There's no secret to leak. A browser app can't hide one, so mine is registered as a public app. PKCE protects the sign-in.
+- The access token is never in the code, never in this repository and never on the screen. The page only says "Received. Hidden." So it's not in my video either.
 - The library keeps the token in the tab's session storage. Sign out clears it. Closing the tab clears it too.
 - The sandbox's sign-in page handles the password. My app never sees it.
 - The pages can only load files from this site and only send requests to the sandbox (content security policy, [app.html, line 7](app.html#L7-L8)).
@@ -222,11 +226,11 @@ My app is for patients. The front desk slip is meant to replace the paper form t
 **How it works**
 
 1. The app reads your record, and you answer one question in each part.
-2. [js/slip.js](js/slip.js) makes one slip. The screen, the printed page and the QR code all come from it, so they always say the same thing.
+2. [js/slip.js](js/slip.js) makes one slip. The screen, the printed page and the QR code all come from it, so they never disagree.
 3. You show the code or hand over the page.
 4. **Save IPS file** saves your record as an International Patient Summary, HL7's standard for a short health summary ([js/ips.js](js/ips.js)). Your own answers go in a separate section.
 
-**What the front desk can open.** The QR code holds plain text, not a link. A scanner that reads QR codes gets the exact words on the slip. **What the scanner reads** on the page shows the same text. A phone camera can act differently: an iPhone may offer to search the web for the words ([example](https://www.softmatic.com/posts/how-to-scan-qr-codes.html)). The IPS file is a FHIR document (JSON) for a system that can read IPS.
+**What the front desk can open.** The QR code holds plain text, not a link. A scanner that reads QR codes gets the words on the slip. **What the scanner reads** on the page shows the same text. If your notes make the slip too long, the code holds a shorter version, or the page says to print it. A phone camera can act differently. An iPhone may offer to search the web for the words. The IPS file is a FHIR document (JSON) for a system that can read IPS.
 
 **How it cuts repeated work.** You confirm what's already on file and only write down what changed. The front desk sees what's missing and reads your answers instead of handwriting.
 
