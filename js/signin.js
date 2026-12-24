@@ -2,7 +2,15 @@
 // The access token is never shown, not even a piece of it.
 import { SMART } from "./config.js";
 import { LISTS, canRead } from "./records.js";
-import { el } from "./page.js";
+import { el } from "./el.js";
+
+const STEPS = [
+  ["Connect", "The app read the server's sign-in addresses from /.well-known/smart-configuration."],
+  ["Sign in and approve", "The browser went to the sandbox with the client ID, the scopes and the redirect address."],
+  ["Come back with a code", "The sandbox sent the browser back here with a one-time code and the same state value."],
+  ["Trade the code for a token", "The app sent the code and its PKCE proof. It got an access token and one patient ID."],
+  ["Ask for records", "Every request carried the token and that patient ID."],
+];
 
 const WHY = {
   "launch/patient": "Tells the app which patient was chosen",
@@ -14,43 +22,36 @@ const WHY = {
   "patient/Immunization.s": "Search vaccines",
 };
 
-export function signInDetails({ client, person, lists }) {
-  const { serverUrl, clientId, redirectUri, tokenResponse, expiresAt } = client.state;
-  const granted = tokenResponse.scope ?? "";
-  const until = new Date(expiresAt * 1000).toLocaleTimeString("en-US", { timeStyle: "short" });
-  const patientId = client.patient.id;
+export function signInDetails(record) {
+  const client = record.client;
+  const until = new Date(client.state.expiresAt * 1000).toLocaleTimeString("en-US", { timeStyle: "short" });
 
-  const steps = [
-    ["Connect", "The app read the server's sign-in addresses from /.well-known/smart-configuration."],
-    ["Sign in and approve", "The browser went to the sandbox with the client ID, the scopes and the redirect address."],
-    ["Come back with a code", "The sandbox sent the browser back here with a one-time code and the same state value."],
-    ["Trade the code for a token", "The app sent the code and its PKCE proof. It got an access token and one patient ID."],
-    ["Ask for records", "Every request carried the token and that patient ID."],
-  ];
+  const steps = el("ol", { class: "trip" });
+  for (const [title, text] of STEPS) {
+    steps.append(el("li", {}, el("strong", {}, title), el("span", {}, text)));
+  }
 
   const settings = [
     ["Launch type", "Standalone, patient", "You opened the app first. It sent you to the server to sign in. No health record system opened it."],
-    ["FHIR server (iss)", shorten(serverUrl), "Where the records live. The app keeps this address in config.js. In an EHR launch, the health record system would send it."],
-    ["Client ID", clientId, "The app's public name on that server. It is not a secret and not a token."],
-    ["Redirect URI", redirectUri, "The one page the server may send you back to. It must match the registered address."],
-    ["Patient context", `Patient/${patientId}`, "The patient who signed in. It came back with the token."],
+    ["FHIR server (iss)", shorten(client.state.serverUrl), "Where the records live. The app keeps this address in config.js. In an EHR launch, the health record system would send it."],
+    ["Client ID", client.state.clientId, "The app's public name on that server. It is not a secret and not a token."],
+    ["Redirect URI", client.state.redirectUri, "The one page the server may send you back to. It must match the registered address."],
+    ["Patient context", `Patient/${client.patient.id}`, "The patient who signed in. It came back with the token."],
     ["Access token", `Received. Hidden. Works until ${until}`, "Proof that the app may read. It stays in this tab and is sent only to the FHIR server."],
   ];
 
-  const scopes = SMART.scope.split(" ").map((scope) => {
-    const [, type, letters] = /^patient\/(\w+)\.(\w+)/.exec(scope) ?? [];
-    const given = type ? [...letters].every((letter) => canRead(granted, type, letter)) : granted.split(/\s+/).includes(scope) || Boolean(patientId);
-    return [scope, given ? "Granted" : "Not granted", WHY[scope]];
-  });
+  const scopes = [];
+  for (const scope of SMART.scope.split(" ")) {
+    scopes.push([scope, wasGranted(client, scope) ? "Granted" : "Not granted", WHY[scope]]);
+  }
 
-  const result = ({ state, items }) => ({ found: `${items?.length ?? 1} returned`, none: "0 returned", blocked: "No permission", failed: "Failed" })[state];
-  const requests = [
-    ["Patient/{id}", result(person), "Your details"],
-    ...LISTS.map(({ type, title }) => [`${type}?patient={id}`, result(lists[type]), title]),
-  ];
+  const requests = [["Patient/{id}", resultOf(record.person), "Your details"]];
+  for (const list of LISTS) {
+    requests.push([`${list.type}?patient={id}`, resultOf(record.lists[list.type]), list.title]);
+  }
 
   return [
-    el("ol", { class: "trip" }, steps.map(([title, text]) => el("li", {}, el("strong", {}, title), el("span", {}, text)))),
+    steps,
     el("h3", {}, "Settings in this session"),
     facts(settings),
     el("h3", {}, "Scopes: what the app asked for and what it got"),
@@ -62,9 +63,38 @@ export function signInDetails({ client, person, lists }) {
   ];
 }
 
-const facts = (rows) =>
-  el("dl", { class: "facts" }, rows.map(([name, value, meaning]) =>
-    el("div", {}, el("dt", {}, name), el("dd", { class: "value" }, value), el("dd", {}, meaning))));
+// Did the server give this scope? The token response says which ones it gave.
+function wasGranted(client, scope) {
+  if (scope === "launch/patient") {
+    const granted = client.state.tokenResponse.scope || "";
+    return granted.split(" ").includes(scope) || Boolean(client.patient.id); // with an ID, a patient was picked
+  }
+  const [type, letter] = scope.replace("patient/", "").split("."); // "patient/Condition.s" becomes "Condition" and "s"
+  return canRead(client, type, letter);
+}
 
-// https://launch.smarthealthit.org/v/r4/sim/WzMs...IiJd/fhir
-const shorten = (url) => url.replace(/\/sim\/(.{4}).+(.{4})\/fhir/, "/sim/$1...$2/fhir");
+function resultOf(part) {
+  if (part.state === "blocked") return "No permission";
+  if (part.state === "failed") return "Failed";
+  if (part.state === "none") return "0 returned";
+  if (!part.items) return "1 returned"; // the patient's own details are one record, not a list
+  return `${part.items.length} returned`;
+}
+
+// Rows with a name, a value and what it means.
+function facts(rows) {
+  const list = el("dl", { class: "facts" });
+  for (const [name, value, meaning] of rows) {
+    list.append(el("div", {}, el("dt", {}, name), el("dd", { class: "value" }, value), el("dd", {}, meaning)));
+  }
+  return list;
+}
+
+// The server address is very long, because the sandbox keeps the registration in it.
+// This shows only the two ends: https://launch.smarthealthit.org/v/r4/sim/WzMs...IiXQ/fhir
+function shorten(address) {
+  const [start, rest] = address.split("/sim/");
+  if (!rest) return address;
+  const registration = rest.split("/")[0];
+  return `${start}/sim/${registration.slice(0, 4)}...${registration.slice(-4)}/fhir`;
+}

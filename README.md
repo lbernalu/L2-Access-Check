@@ -1,10 +1,12 @@
 # L2 Access Check
 
-A patient signs in before a visit, sees what is on file, writes down what is missing, and brings one slip to the front desk.
+When you go to a visit, the front desk asks you the same questions again. Insurance, allergies, medicines. You answer from memory, even when it's already in your record.
+
+This app is for the patient. You sign in before the visit and see what's on file and what's missing. Then you bring one slip to the front desk.
 
 **Open the app: https://lbernalu.github.io/L2-Access-Check/**
 
-Student project for the HL7 FHIR App Builder Credential, Fall 2026. Every patient in it is made up (synthetic data). Do not enter real health information.
+This is my student project for the HL7 FHIR App Builder Credential, Fall 2026. Every patient in it is made up (synthetic data). Please don't enter real health information.
 
 ![The record page after signing in as Mr. Bill Reinger. A box named Ask about these first says that no current allergy is on file but the medicines include an epinephrine auto-injector. The front desk slip with its QR code is on the right.](img/record.webp)
 
@@ -12,302 +14,256 @@ Student project for the HL7 FHIR App Builder Credential, Fall 2026. Every patien
 
 ## Launch instructions
 
-| What | Value |
-|---|---|
-| First URL to open | https://lbernalu.github.io/L2-Access-Check/ |
-| Sandbox | SMART Health IT sandbox, `launch.smarthealthit.org`, FHIR R4 |
-| Launch mode | Standalone launch, patient. Start from the app. Do not start from the launcher page. |
-| Settings to type in | None. The public settings are already in [js/config.js](js/config.js). |
-| Password | The sandbox fills one in. Leave it as it is. |
-| Browser | Chrome or Edge. The app was tested in their engine (Chromium), not in Safari or Firefox. By [Mozilla's compatibility data](https://github.com/mdn/browser-compat-data), Safari 16.2 and Firefox 113 or later have every feature it needs. |
+- **First URL to open:** https://lbernalu.github.io/L2-Access-Check/
+- **Sandbox:** SMART Health IT sandbox (`launch.smarthealthit.org`), FHIR R4.
+- **Launch mode:** Standalone launch, patient. Start from my app. Don't start from the launcher page.
+- **Settings to enter:** None. My public settings are already in [js/config.js](js/config.js).
+- **Password:** The sandbox fills one in. Leave it as it is.
+- **Browser:** Chrome or Edge. The app was tested in Chromium, the engine both of them use. It wasn't tested in Safari or Firefox.
 
-**Steps**
+**The steps**
 
-1. Open https://lbernalu.github.io/L2-Access-Check/ in a browser on a computer or a phone.
+1. Open https://lbernalu.github.io/L2-Access-Check/ on a computer or a phone.
 2. Press **Connect to a practice record**. The sandbox opens its patient sign-in page.
 3. Pick **Mr. Bill Reinger**. Leave the password as it is. Press **Login**.
-4. The sandbox lists what the app asks for. Press **Approve**.
-5. Wait a few seconds. The browser returns to the app at `app.html`.
+4. The sandbox shows what my app is asking for. Press **Approve**.
+5. Wait a few seconds. You come back to my app, and the record is on the page.
 
-To see the second patient, press **Sign out** and repeat the steps with **Mr. Fidel Bins**.
+To see the second patient, press **Sign out** and do the steps again with **Mr. Fidel Bins**.
 
-**What a successful launch shows**
+**What you should see**
 
-The page title is the patient's name and birth date. Under it are a box named **Ask about these first**, six numbered parts, the front desk slip with a QR code, and a part named **How this app signed in** where all seven scopes say **Granted**.
+The patient's name and birth date are at the top. Then there's a box named **Ask about these first**, six numbered parts, the front desk slip with a QR code, and a part named **How this app signed in**, where all seven scopes say **Granted**.
 
-| | Mr. Bill Reinger, born Dec 25, 1992 | Mr. Fidel Bins, born May 30, 1976 |
+| | Bill Reinger | Fidel Bins |
 |---|---|---|
-| First thing to ask about | No current allergy on file, but the medicines include an epinephrine auto-injector | No reaction recorded for 7 of 7 allergies |
-| Insurance | No records came back | No records came back |
-| Allergies | No records came back | 7 |
-| Medicines | 3, 1 of them past | 3 |
-| Health problems | 5, 4 of them past | 5, 2 of them past |
+| Born | Dec 25, 1992 | May 30, 1976 |
+| Asks about first | No current allergy, but an epinephrine auto-injector is on file | No reaction recorded for 7 of 7 allergies |
+| Insurance | None came back | None came back |
+| Allergies | None came back | 7 |
+| Medicines | 3 (1 past) | 3 |
+| Health problems | 5 (4 past) | 5 (2 past) |
 | Vaccines | 7 | 10 |
 
-These steps were followed from beginning to end on December 23, 2026. The sandbox is shared and accepts changes from anyone, so the counts can be different on another day.
+These steps were followed from beginning to end on December 24, 2026, on the live app. Anyone can change the data in this sandbox, so your numbers can be a little different.
 
 **If something goes wrong**
 
-| The page says | What to do |
-|---|---|
-| "The sandbox did not answer" | Press **Connect** again. |
-| "You are not signed in" | You opened `app.html` directly. Start from the first URL. |
-| "Your sign-in has ended" | Access lasts one hour. Press **Go to the start** and connect again. |
-
-**Public settings**
-
-| Setting | Value |
-|---|---|
-| FHIR server (`iss`) | `https://launch.smarthealthit.org/v/r4/sim/<registration>/fhir` |
-| Client ID | `l2-access-check` |
-| Client type | Public. There is no client secret. |
-| Redirect URI | `https://lbernalu.github.io/L2-Access-Check/app.html` |
-| Scopes | `launch/patient` `patient/Patient.r` `patient/Coverage.s` `patient/AllergyIntolerance.s` `patient/MedicationRequest.s` `patient/Condition.s` `patient/Immunization.s` |
-| PKCE | Required, S256 |
-
-You can see this registration on the sandbox's own page: [open the launcher with these settings](https://launch.smarthealthit.org/?launch=WzMsIjNiZTI2OGQ4LWVjMDEtNDcxYS05MzdkLTI2N2JmMGVkMGI1Yyw2MDMxOWNhNi1mOGI4LTQ5YTItOGFiZi03Y2EwMDY1YTIxZDQiLCIiLCJBVVRPIiwwLDAsMCwibGF1bmNoL3BhdGllbnQgcGF0aWVudC9QYXRpZW50LnIgcGF0aWVudC9Db3ZlcmFnZS5zIHBhdGllbnQvQWxsZXJneUludG9sZXJhbmNlLnMgcGF0aWVudC9NZWRpY2F0aW9uUmVxdWVzdC5zIHBhdGllbnQvQ29uZGl0aW9uLnMgcGF0aWVudC9JbW11bml6YXRpb24ucyIsImh0dHBzOi8vbGJlcm5hbHUuZ2l0aHViLmlvL0wyLUFjY2Vzcy1DaGVjay9hcHAuaHRtbCIsImwyLWFjY2Vzcy1jaGVjayIsIiIsIiIsIiIsIiIsMCwyLCIiXQ&tab=1), then press **Strict**. It is only for looking. The app does not need it.
+- "The sandbox did not answer": press **Connect** again.
+- "You are not signed in": you opened `app.html` directly. Start from the first URL.
+- "Your sign-in has ended": access lasts one hour. Press **Go to the start** and connect again.
 
 ---
 
 ## Requirement 1: Working app and clear purpose
 
-**Who it is for.** A patient with a visit coming up. The front desk is the second reader, through the slip.
+**Who it's for.** A patient with a visit coming up. The front desk is the second reader, because they get the slip.
 
-**The problem.** Front desks ask the same questions visit after visit: insurance, allergies, medicines. Patients answer from memory, often on paper, even when some of it is already in the record. A gap in the record often comes up only when the patient is already at the desk.
+**The problem.** You keep answering the same questions, often on paper. And if something is missing from your record, you can find out when you're already standing at the desk.
 
-**What the patient can do**
+**What you can do with it**
 
-- See their details, insurance, allergies, medicines, health problems and vaccines in plain words.
-- See what is missing first, in **Ask about these first**.
-- Answer one question for each part and add a short note.
-- Bring one slip: on the screen, on paper, or as a QR code. Any list can be left off.
-- Save the record as an International Patient Summary (IPS) file.
+- See your details, insurance, allergies, medicines, health problems and vaccines in plain words.
+- See what's missing first, in **Ask about these first**.
+- Answer one question in each part and add a short note.
+- Bring one slip: on the screen, on paper or as a QR code. You can leave any list off.
+- Save your record as an International Patient Summary (IPS) file.
 
-**What was added beyond the starter app.** The starting pattern is the browser example in the [fhirclient documentation](https://github.com/smart-on-fhir/client-js): one page calls `authorize()`, and a second page calls `ready()`, asks for `Patient` and writes the raw answer to the browser console. This app keeps those two steps and adds:
+**What I added to the starter app.** I started from the browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js). One page signs you in. The other one asks for the patient and prints the raw answer in the browser console. I kept those two steps and added:
 
-| Added | Where |
-|---|---|
-| Five more kinds of records, with every page of results | [js/records.js](js/records.js#L91-L107) |
-| Four separate outcomes for a list: found, empty, not allowed, did not load | [js/records.js](js/records.js#L85-L107) |
-| **Ask about these first**: gaps in the record, turned into questions for the visit | [js/records.js](js/records.js#L241-L277) |
-| The patient's answers, kept apart from the chart | [js/page.js](js/page.js#L152-L174) |
-| The front desk slip and its QR code | [js/slip.js](js/slip.js) |
-| The IPS file | [js/ips.js](js/ips.js) |
-| A view of the sign-in with the scopes that were granted | [js/signin.js](js/signin.js) |
+- Five more kinds of records ([js/records.js, line 4](js/records.js#L4-L58)).
+- Four outcomes for each list: found, empty, not allowed, did not load ([js/records.js, line 85](js/records.js#L85-L107)).
+- **Ask about these first**, which turns gaps in the record into questions for the visit ([js/records.js, line 318](js/records.js#L318-L333)).
+- The patient's own answers, kept apart from the chart ([js/page.js, line 205](js/page.js#L205-L231)).
+- The front desk slip and its QR code ([js/slip.js](js/slip.js)).
+- The IPS file ([js/ips.js](js/ips.js)).
+- A part that shows how the app signed in and which scopes it got ([js/signin.js](js/signin.js)).
 
 ---
 
 ## Requirement 2: FHIR data retrieval and use
 
-**Sandbox.** SMART Health IT sandbox, FHIR R4.
+My app connects to the SMART Health IT sandbox (FHIR R4). After the sign-in it sends six GET requests at the same time, and each one carries the access token.
 
-**Requests.** After sign-in the app sends six requests at the same time. Each one is a GET and carries the access token.
-
-| Request | What the app uses it for |
+| Request | What I use it for |
 |---|---|
-| `Patient/{id}?_elements=name,birthDate,telecom,address,communication` | Name, birth date, phone, address, language |
+| `Patient/{id}` | Name, birth date, phone, address, language |
 | `Coverage?patient={id}` | Insurance plan, status, end date |
 | `AllergyIntolerance?patient={id}` | Allergy, reaction, date recorded |
 | `MedicationRequest?patient={id}` | Medicine, what it was ordered for, date ordered |
 | `Condition?patient={id}` | Health problem, status, since when |
 | `Immunization?patient={id}` | Vaccine, number of doses, latest date |
 
-`_elements` asks the server for only the fields a front desk checks. The full Patient record also holds Social Security, license and passport numbers, and the app never receives them.
+For the patient I only ask for five fields: `_elements=name,birthDate,telecom,address,communication`. The full record also has Social Security, license and passport numbers. The slip doesn't need them, so my app never gets them.
 
 **How the resources relate**
 
-```mermaid
-flowchart LR
-  Coverage -- beneficiary --> Patient
-  AllergyIntolerance -- patient --> Patient
-  Immunization -- patient --> Patient
-  Condition -- subject --> Patient
-  MedicationRequest -- subject --> Patient
-  MedicationRequest -- reasonReference --> Condition
-```
+- Everything points to one `Patient`. Coverage does it with `beneficiary`, AllergyIntolerance and Immunization with `patient`, and Condition and MedicationRequest with `subject`.
+- The patient's ID comes with the access token. I don't take it from the address bar or from a text box. It goes into every request, so the app asks about the right patient.
+- When the records come back, the app checks that each one points to that same patient. If one doesn't, it's left out.
+- A medicine order can link to the health problem it was ordered for (`reasonReference`). My app follows that link and shows the problem next to the medicine.
+- The app also compares the allergies with the medicines. That's how it finds an epinephrine auto-injector with no current allergy on file.
 
-- The patient ID comes from the token response, not from the address bar and not from a text box. It goes into every request, so the app asks about the right patient.
-- When records arrive, the app checks that each one points back to that same patient and leaves out any that do not.
-- A medicine order can link to the health problem it was ordered for. The app follows that link and shows the name of the problem next to the medicine.
+**Where to look in the code**
 
-**The code**
-
-| Step | Where |
-|---|---|
-| Ask for the patient | [js/records.js, line 74](js/records.js#L74-L83) |
-| Ask for a list and read every page of it | [js/records.js, line 91](js/records.js#L91-L107) |
-| Follow a medicine to its health problem | [js/records.js, line 176](js/records.js#L176-L182) |
-| Compare the lists and find the gaps | [js/records.js, line 241](js/records.js#L241-L277) |
-| Draw the page | [js/page.js, line 44](js/page.js#L44-L90) |
+- Ask for the patient: [js/records.js, line 73](js/records.js#L73-L83)
+- Ask for one list and read every page of it: [js/records.js, line 91](js/records.js#L91-L107)
+- Check that a record is about this patient: [js/records.js, line 147](js/records.js#L147-L153)
+- Follow a medicine to its health problem: [js/records.js, line 231](js/records.js#L231-L244)
+- Compare allergies and medicines: [js/records.js, line 354](js/records.js#L354-L373)
 
 ---
 
 ## Requirement 3: SMART workflow and settings
 
-**Library.** [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2, the SMART on FHIR JavaScript client. The file is in this repository, so the page loads no code from another site.
+I use [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2, the SMART on FHIR JavaScript library. The file is in this repository, so my pages don't load code from another site.
 
-| Component | In this app | Where |
-|---|---|---|
-| **Launch type** | Standalone launch. The patient opens the app first, and the app sends them to the server to sign in. The app already knows the server address from its own settings. The patient is chosen on the sandbox's sign-in page. In an EHR launch, the health record system opens the app and sends both `iss` and a `launch` value. | [js/connect.js, line 7](js/connect.js#L7-L25) |
-| **FHIR server base URL (`iss`)** | The address of the FHIR server the app reads from. The library adds `/.well-known/smart-configuration` to it and reads a small file there. That file gives the authorization address and the token address. | [js/config.js, line 7](js/config.js#L5-L7) |
-| **Client ID** | `l2-access-check`. It is the app's public name on that server. It identifies the app, not the patient. It is not a client secret, which is a password for apps that can hide one. It is not an access token, which is the proof that this app may read this patient's records for a limited time. | [js/config.js, line 10](js/config.js#L9-L10) |
-| **Scopes** | What the app asks permission to do. See the next table. | [js/config.js, line 16](js/config.js#L15-L24) |
-| **Redirect URI** | `.../app.html`, the page the browser returns to after sign-in. It must match the registered address exactly. The one-time code is delivered there, so a server that accepted any address could hand the code to someone else's site. | [js/config.js, line 13](js/config.js#L12-L13) |
-| **`FHIR.oauth2.authorize()`** | Starts the sign-in. It reads the discovery file, makes a random `state` value and a PKCE pair, keeps them in the tab, and sends the browser to the authorization address. | [js/connect.js, line 13](js/connect.js#L11-L19) |
-| **`FHIR.oauth2.ready()`** | Finishes the sign-in on `app.html`. It checks the `state` value, trades the one-time code and the PKCE verifier for an access token, and returns a client that adds the token to every FHIR request. After a reload it uses the token already in the tab. | [js/app.js, line 9](js/app.js#L6-L16) |
+**Launch type.** Standalone launch. The patient opens my app first, and my app sends them to the server to sign in. The server address comes from my own settings. The patient gets picked on the sandbox's sign-in page. In an EHR launch, the health record system opens the app and sends it the `iss` and a `launch` value. See [js/connect.js, line 7](js/connect.js#L7-L25).
 
-**Scopes**
+**FHIR server base URL (`iss`).** The address of the FHIR server my app reads from: `https://launch.smarthealthit.org/v/r4/sim/<my registration>/fhir`. The library adds `/.well-known/smart-configuration` to it and reads a small file there. That file has the authorization address and the token address. See [js/config.js, line 5](js/config.js#L5-L7).
 
-`r` reads one record by its ID. `s` searches a list and gets the records in it. The app asks for only the one it uses. It never asks to create, update or delete.
+**Client ID.** `l2-access-check`. It's my app's public name on that server. It says which app is asking, not which patient. It's not a client secret, which is a password for apps that can hide one. It's not an access token, which lets my app read this patient's records for a limited time. See [js/config.js, line 9](js/config.js#L9-L10).
 
-| Scope | Why the app needs it |
-|---|---|
-| `launch/patient` | Asks the server to let someone pick a patient and to send back that patient's ID. Without it the app has no patient ID. |
-| `patient/Patient.r` | Reads that one person's details. It does not search for people. |
-| `patient/Coverage.s` | Insurance |
-| `patient/AllergyIntolerance.s` | Allergies |
-| `patient/MedicationRequest.s` | Medicine orders |
-| `patient/Condition.s` | Health problems |
-| `patient/Immunization.s` | Vaccines |
+**Scopes.** What my app asks permission to do. `r` reads one record by its ID. `s` searches a list. I ask for only the one I use, and I never ask to create, update or delete. See [js/config.js, line 15](js/config.js#L15-L24).
 
-The sandbox's approve page words `launch/patient` as "Read all data about the selected patient". [HL7's definition](https://hl7.org/fhir/smart-app-launch/STU2.2/scopes-and-launch-context.html) is narrower: ask for a patient to be selected at launch time. This scope does not cover any records, so the app asks for each kind of record with a scope of its own.
+- `launch/patient`: asks the server to let someone pick a patient and send me that patient's ID. The sandbox's approve page calls this "Read all data about the selected patient", but it doesn't cover any records ([HL7's definition](https://hl7.org/fhir/smart-app-launch/STU2.2/scopes-and-launch-context.html)). That's why every kind of record below has its own scope.
+- `patient/Patient.r`: reads that one person's details. It doesn't search for people.
+- `patient/Coverage.s`: insurance.
+- `patient/AllergyIntolerance.s`: allergies.
+- `patient/MedicationRequest.s`: medicine orders.
+- `patient/Condition.s`: health problems.
+- `patient/Immunization.s`: vaccines.
 
-**Granted scopes can differ.** A server can grant fewer scopes than the app asked for. The token response says what was granted. The app reads that list before each request ([js/records.js, line 111](js/records.js#L109-L118)). If a scope is missing it does not send the request, and the page says "Not allowed to read" instead of showing an empty list. This sandbox grants all seven when the patient presses Approve. The other case was tested by changing the token response in a test browser.
+A server can grant fewer scopes than I asked for. The token response says which ones I got, and my app checks that list before every request ([js/records.js, line 122](js/records.js#L122-L136)). If a scope is missing, it doesn't send the request. The page says "Not allowed to read" instead of showing an empty list. This sandbox grants all seven when you press Approve, so the other case was tested by changing the token response in a test browser.
 
-**How it connects**
+**Redirect URI.** `https://lbernalu.github.io/L2-Access-Check/app.html`. That's the page the browser comes back to after the sign-in. It has to match the registered address exactly. The one-time code gets delivered there, so if the server accepted any address, the code could end up on someone else's site. See [js/config.js, line 12](js/config.js#L12-L13).
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor P as Patient
-  participant A as L2 Access Check (browser)
-  participant S as Sandbox sign-in (authorization server)
-  participant F as Sandbox FHIR server
-  P->>A: Press Connect
-  A->>F: GET /.well-known/smart-configuration
-  F-->>A: Authorization and token addresses
-  A->>S: Redirect with client ID, scopes, redirect URI, aud, state, PKCE challenge
-  P->>S: Pick a patient, Login, Approve
-  S-->>A: Redirect to app.html with a one-time code and the same state
-  A->>S: POST code, redirect URI and PKCE verifier
-  S-->>A: Access token, granted scopes, patient ID
-  A->>F: GET records for that patient ID, with the access token
-  F-->>A: FHIR records
-```
+**`FHIR.oauth2.authorize()`** starts the sign-in. It makes a random `state` value and a PKCE pair, keeps them in the tab, and sends the browser to the authorization address. See [js/connect.js, line 11](js/connect.js#L11-L19).
 
-**Patient context.** The token response holds the ID of the patient who signed in. If it does not, the app stops and asks for nothing ([js/app.js, line 13](js/app.js#L11-L13)). It never guesses.
+**`FHIR.oauth2.ready()`** finishes the sign-in on `app.html`. It checks the `state` value and trades the one-time code and the PKCE verifier for an access token. Then it gives me a client that adds the token to every FHIR request. After a reload it uses the token that's already in the tab. See [js/app.js, line 6](js/app.js#L6-L9).
 
-**The registration.** This sandbox has no accounts. It keeps an app's registration inside the server address, as the text between `/sim/` and `/fhir`. With this registration the sandbox refuses a different client ID, a different redirect address, an extra scope, and a request without PKCE. All four were tried.
+**The whole trip, in order**
+
+1. You press Connect. The library reads the server's configuration file.
+2. The browser goes to the sandbox with the client ID, the scopes, the redirect URI, the server address, the `state` value and the PKCE challenge.
+3. You pick a patient, press Login and press Approve.
+4. The sandbox sends the browser back to `app.html` with a one-time code and the same `state` value.
+5. The library sends the code and the PKCE verifier to the token address. The access token, the granted scopes and the patient's ID come back.
+6. My app asks for that patient's records, and every request carries the access token.
+
+If the `state` value doesn't match, the sign-in didn't start in this tab, and the library stops. PKCE protects the one-time code. The library makes up a random value (the verifier) and first sends only a hash of it (the challenge). Someone who steals the code can't use it without the verifier.
+
+**Patient context.** The token response has the ID of the patient who signed in. If it doesn't, my app stops and asks for nothing. It never guesses. See [js/app.js, line 11](js/app.js#L11-L13).
+
+**My registration.** This sandbox has no accounts. It keeps my registration inside the server address, in the long text between `/sim/` and `/fhir`. With it, the sandbox refuses a different client ID, a different redirect address, an extra scope and a request without PKCE. All four were tried.
 
 ---
 
 ## Requirement 4: Accurate and understandable information
 
-**Missing is not the same as none.** A list can come back in four ways, and the page keeps them apart:
+**Missing doesn't mean none.** A list can come back in four ways, and the page keeps them apart:
 
 | What happened | What the page says |
 |---|---|
-| Records came back | How many, with past ones folded away |
-| The server answered with an empty list | "No allergy records came back. That does not mean you have no allergies. It means this server has none on file." |
-| The app has no permission for the list | "Not allowed to read" and "There may be something on file." |
-| The request failed | "Did not load" and "There may be something on file." A **Try again** button sends the request again. |
+| Records came back | How many. Past ones are folded away. |
+| The list was empty | "No allergy records came back. That does not mean you have no allergies. It means this server has none on file." |
+| My app has no permission | "Not allowed to read" and "There may be something on file." |
+| The request broke | "Did not load" and "There may be something on file." **Try again** sends it again. |
 
-- The app never writes "no known allergies" on its own. If a clinician recorded that in the chart, it is shown as a record, in the clinic's words.
-- The patient's own details follow the same rules. A name that did not load reads "not loaded", never "not on file".
-- When a list loads after **Try again**, the page asks a new question, and the answer to the old one leaves the slip.
-- A blank field says "Not recorded". If a medicine links to a health problem that did not load, the page says "A health problem not shown here".
-- An entry the chart marks as a mistake is left out, and the page says how many were left out.
-- What the patient types is always labelled "Patient says (not verified)".
-- The medicine list says "Ordered on", because an order does not prove that the patient takes it.
-- An epinephrine auto-injector is labelled for emergency treatment of allergic reactions. When one is on file with no current allergy, the page points out that the two lists do not fit together. It asks a question. It does not make a diagnosis.
+- My app never writes "no known allergies" by itself. If a clinician put that in the chart, it shows as a record, in the clinic's words.
+- The patient's own details work the same way. A name that didn't load says "not loaded", never "not on file".
+- After **Try again**, a list can load and the question changes. Then the answer to the old question leaves the slip.
+- A blank field says "Not recorded". If a medicine links to a health problem that didn't load, the page says "A health problem not shown here".
+- If the chart marks an entry as a mistake, the app leaves it out and says how many it left out.
+- What the patient types always says "Patient says (not verified)", so nobody mixes it up with the chart.
+- The medicine list says "Ordered on", because an order doesn't prove that the patient takes the medicine.
 
-**Limits of the information**
+**What the information can't tell you**
 
-- It reads five lists. Lab results, visits and notes are not in it.
-- It does not look up whether the patient needs an interpreter. The page says so and lets the patient write it down.
-- The auto-injector check is the only comparison across lists. It is not an allergy or drug interaction checker, and the app gives no medical advice.
+- It's only five lists. Lab results, visits and notes aren't in it.
+- It doesn't look up whether the patient needs an interpreter. The page says so, and the patient can write it down.
+- The epinephrine check is the only one that compares two lists. It asks a question. It doesn't check allergies or drug interactions, and it's not medical advice.
 
 ---
 
 ## Requirement 5: Responsible development
 
-**Synthetic data.** The app connects only to the SMART Health IT sandbox. Both patients are made up. The page, the slip, the QR code and the IPS file all say so.
+**Synthetic data.** My app only connects to the SMART Health IT sandbox. Both patients are made up. The page, the slip, the QR code and the IPS file all say so.
 
 **Secret protection**
 
-- There is no secret to leak. A browser app cannot hide one, so this app is registered as a public client and uses PKCE instead.
-- The access token is never in the code, never in this repository, and never shown on the page. The page says "Received. Hidden."
-- The library keeps the token in the tab's session storage. Sign out clears it. Closing the tab clears it.
-- The sandbox's sign-in page handles the password. This app never sees it.
-- A content security policy lets the pages load files only from this site and send requests only to the sandbox ([app.html, line 8](app.html#L7-L8)).
-- Text from the server is added to the page as text, never as HTML, so a record cannot run code.
+- There's no secret to leak. A browser app can't hide one, so mine is registered as a public app and uses PKCE instead.
+- The access token is never in the code, never in this repository and never on the screen. The page only says "Received. Hidden."
+- The library keeps the token in the tab's session storage. Sign out clears it. Closing the tab clears it too.
+- The sandbox's sign-in page handles the password. My app never sees it.
+- The pages can only load files from this site and only send requests to the sandbox (content security policy, [app.html, line 7](app.html#L7-L8)).
+- Text from the server goes on the page as text, never as HTML, so a record can't run code.
 
-**Limits of the app**
+**What my app can't do**
 
-- It is a demonstration, not ready for real health information. It has not had a security review.
-- It works with one sandbox and two test patients. It has not been connected to a real clinic system.
-- It supports standalone launch only.
-- It cannot change the clinic's record.
-- Sign out clears the tab, but the sandbox has no way to cancel a token early. The token ends on its own after one hour.
-- It was tested in Chromium at phone and desktop sizes. It has not been tested on a physical iPhone, in Safari or Firefox, or with a front desk scanner.
+- It's a demo. It's not ready for real health information, and it hasn't had a security review.
+- It works with one sandbox and two test patients. It was never connected to a real clinic system.
+- It only does standalone launch.
+- It can't change the clinic's record.
+- Sign out clears the tab, but this sandbox has no way to cancel a token early. The token ends by itself after one hour.
+- It was tested in Chromium at phone and desktop sizes. It wasn't tested on a physical iPhone, in Safari or Firefox, or with a front desk scanner.
 
-**Use of AI.** AI coding tools (Claude Code) helped write the code, the tests and this README, and ran the screen in the demo video.
+**AI tools.** I used Claude Code, an AI coding tool, to help write the code, the tests and this README. It also ran the screen in my demo video.
 
 ---
 
 ## Requirement 6: "Kill the Clipboard" feature
 
-The app is for patients. The front desk slip is meant to take the place of the paper form they fill in again at each visit.
+My app is for patients. The front desk slip is meant to replace the paper form they fill out again at every visit.
 
-**What it shares.** Name, birth date, what to check, the patient's answers, and a short summary of what is on file. The patient chooses which lists go on it. If a list is left off, the slip says it was left off and gives no hint of what is in it.
+**What it shares.** Your name, your birth date, what to check, your answers, and a short summary of what's on file. You choose which lists go on it. If you leave one off, the slip says you left it off and gives no hint of what's in it.
 
 **How it works**
 
-1. The app reads the record and the patient answers one question for each part.
-2. [js/slip.js](js/slip.js) builds one slip. The screen, the printed page and the QR code all come from it.
-3. The patient shows the code or prints the page.
-4. **Save IPS file** writes the record as an International Patient Summary, HL7's standard for a short health summary ([js/ips.js](js/ips.js)). It also holds the patient's answers in a section of their own.
+1. The app reads your record, and you answer one question in each part.
+2. [js/slip.js](js/slip.js) makes one slip. The screen, the printed page and the QR code all come from it, so they always say the same thing.
+3. You show the code or hand over the page.
+4. **Save IPS file** saves your record as an International Patient Summary, HL7's standard for a short health summary ([js/ips.js](js/ips.js)). Your own answers go in a separate section.
 
-**What the recipient opens.** The QR code holds plain text, not a link. A scanner that reads QR codes gets the exact words on the slip, and **What the scanner reads** on the page shows the same text. A phone camera can act differently: an iPhone may offer to search the web for the words ([example](https://www.softmatic.com/posts/how-to-scan-qr-codes.html)). The IPS file is a FHIR document (JSON) for a system that can read IPS.
+**What the front desk can open.** The QR code holds plain text, not a link. A scanner that reads QR codes gets the exact words on the slip. **What the scanner reads** on the page shows the same text. A phone camera can act differently: an iPhone may offer to search the web for the words ([example](https://www.softmatic.com/posts/how-to-scan-qr-codes.html)). The IPS file is a FHIR document (JSON) for a system that can read IPS.
 
-**How it reduces repeated work.** The patient confirms what is already on file and writes down only what changed. The front desk sees what is missing before the visit starts and reads the answers instead of handwriting.
+**How it cuts repeated work.** You confirm what's already on file and only write down what changed. The front desk sees what's missing and reads your answers instead of handwriting.
 
-| Works now | Planned |
-|---|---|
-| Slip on screen, on paper and as a QR code | A SMART Health Link, so the code opens the IPS file and can be turned off later. It needs a server, and this app has none. |
-| Leaving any list off | Loading the IPS file into a clinic's system. Today the front desk reads the slip and types what it needs. |
-| Saving an IPS file. HL7's FHIR validator found 0 errors against IPS 2.0.1 for both patients on December 23, 2026. It ran offline, so it could not look up the LOINC, SNOMED CT, RxNorm and CVX codes. | Insurance in the file. IPS has no insurance section, so it is on the slip only. |
+**What works now**
 
-**One caution.** The code has no password. Anyone who scans it can read it, and the page says so. A web search from a phone would also send the words to a search engine. That is acceptable for made-up patients. For real patients it would have to become a SMART Health Link with an expiry date.
+- The slip on the screen, on paper and as a QR code.
+- Leaving any list off.
+- Saving the IPS file. HL7's FHIR validator found 0 errors against IPS 2.0.1 for both patients on December 24, 2026. It ran offline, so it couldn't look up the LOINC, SNOMED CT, RxNorm and CVX codes. IPS has no insurance section, so insurance is on the slip only.
+
+**What's planned**
+
+- A SMART Health Link, so the code opens the IPS file and can be turned off later. That needs a server, and my app doesn't have one.
+- Loading the IPS file into a clinic's system. Today the front desk reads the slip and types what it needs.
+
+**One caution.** The code has no password, so anyone who scans it can read it. The page says so. That's okay for made-up patients. For real patients it would have to be a SMART Health Link with an expiry date.
 
 ---
 
-## Code map
+## The files
 
-| File | What it does |
-|---|---|
-| [index.html](index.html), [js/connect.js](js/connect.js) | Start page. Begins the sign-in. |
-| [app.html](app.html), [js/app.js](js/app.js) | Record page. Finishes the sign-in and asks for the records. |
-| [js/config.js](js/config.js) | The public SMART settings |
-| [js/records.js](js/records.js) | Requests, outcomes, reading a record, finding gaps, choosing the questions |
-| [js/page.js](js/page.js), [css/app.css](css/app.css) | Draws the page |
-| [js/signin.js](js/signin.js) | The part named "How this app signed in" |
-| [js/slip.js](js/slip.js), [js/code.js](js/code.js) | The slip and its QR code |
-| [js/ips.js](js/ips.js) | The IPS file |
-| [tests/](tests) | Tests that need no browser and no network |
+- [index.html](index.html) and [js/connect.js](js/connect.js): the start page. It begins the sign-in.
+- [app.html](app.html) and [js/app.js](js/app.js): the record page. It finishes the sign-in and asks for the records.
+- [js/config.js](js/config.js): my public SMART settings.
+- [js/records.js](js/records.js): sends the requests, reads the records and finds the gaps.
+- [js/page.js](js/page.js), [js/el.js](js/el.js) and [css/app.css](css/app.css): draw the page.
+- [js/signin.js](js/signin.js): the part named "How this app signed in".
+- [js/slip.js](js/slip.js) and [js/code.js](js/code.js): the slip and its QR code.
+- [js/ips.js](js/ips.js): the IPS file.
+- [tests/](tests): tests that don't need a browser or a network.
 
-There is no build step and no server. GitHub Pages serves these files as they are.
+There's no build step and no server of my own. GitHub Pages serves these files as they are. To run the tests, use `npm test` with Node.js 22 or later. You don't have to install anything.
 
-**Run the tests:** `npm test` with Node.js 22 or later. Nothing needs to be installed.
-
-**Run a copy of your own:** the sandbox returns only to the registered address, so a copy at another address cannot sign in with these settings. Change `redirectUri` in [js/config.js](js/config.js), type the same address on the [launcher's](https://launch.smarthealthit.org/) registration page, and put the server address it gives you in `iss`.
+**To run your own copy:** the sandbox only sends people back to my registered address, so a copy at another address can't sign in with my settings. Change `redirectUri` in [js/config.js](js/config.js), type the same address on the [launcher's](https://launch.smarthealthit.org/) registration page, and put the server address it gives you in `iss`.
 
 ## Credits
 
-| What | Who and license |
-|---|---|
-| [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2 | Boston Children's Hospital, Apache 2.0. Not changed. |
-| [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | Kazuhiko Arase, MIT. The file was renamed from `qrcode.mjs` to `qrcode.js`. Nothing else was changed. |
-| [Inter](https://github.com/rsms/inter) and [Manrope](https://github.com/googlefonts/manrope) | Fonts, SIL Open Font License 1.1 |
+- [fhirclient](https://github.com/smart-on-fhir/client-js) 3.0.2 by Boston Children's Hospital, Apache 2.0. I didn't change it.
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The file was renamed from `qrcode.mjs` to `qrcode.js`. Nothing else was changed.
+- [Inter](https://github.com/rsms/inter) and [Manrope](https://github.com/googlefonts/manrope), the two fonts, SIL Open Font License 1.1.
 
 HL7 and FHIR are registered trademarks of Health Level Seven International. Their use does not mean HL7 endorses this app. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

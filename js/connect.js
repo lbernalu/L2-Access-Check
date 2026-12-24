@@ -8,7 +8,7 @@ async function connect() {
   button.disabled = true;
   message.textContent = "Opening the sandbox sign-in page.";
   try {
-    // Finds the server's sign-in address, then sends the browser there.
+    // This finds the server's sign-in address and sends the browser there.
     // The library also makes the "state" value and the PKCE pair, and keeps them in this tab.
     await FHIR.oauth2.authorize({
       iss: SMART.iss,
@@ -26,16 +26,17 @@ async function connect() {
 
 button.addEventListener("click", connect);
 
-// The Back button can bring this page back exactly as it was left, so make it usable again.
-addEventListener("pageshow", () => {
-  button.disabled = false;
-  message.textContent = "";
-});
-
-// Another system tried to open the app with its own patient (EHR launch). This app does not do that yet.
+// In an EHR launch, the health record system opens this page and adds "launch" to the address.
+// My app doesn't do that yet, so I take it out of the address and tell the user what to do.
+let firstMessage = "";
 if (new URLSearchParams(location.search).has("launch")) {
   history.replaceState(null, "", location.pathname);
-  addEventListener("pageshow", () => {
-    message.textContent = "This app starts on its own (standalone launch). Press Connect to use the sandbox.";
-  });
+  firstMessage = "This app starts on its own (standalone launch). Press Connect to use the sandbox.";
 }
+
+// The Back button can bring this page back the way it was left, with the button still off.
+// This runs every time the page shows, so the button always works.
+window.addEventListener("pageshow", () => {
+  button.disabled = false;
+  message.textContent = firstMessage;
+});

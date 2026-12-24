@@ -1,34 +1,36 @@
-// Draws the page. Text from the server always goes in as text, never as HTML, so a record cannot run code here.
-import { LISTS, detailsOf, dropOldAnswers, findGaps, isPast, loadList, loadPatient, questionFor, whoIs } from "./records.js";
-import { buildSlip, codeText } from "./slip.js";
+// Draws the record page: the box at the top, the six parts, the front desk slip and the buttons.
+import { LISTS, detailsOf, dropOldAnswers, findGaps, isPast, loadList, loadPatient, questionFor, rowsFor, whoIs } from "./records.js";
+import { buildSlip, codeText, oneLine } from "./slip.js";
 import { buildIps } from "./ips.js";
 import { drawCode } from "./code.js";
 import { signInDetails } from "./signin.js";
+import { el } from "./el.js";
 
-const $ = (selector) => document.querySelector(selector);
+let record; // what came back from the server
+let answers = {}; // what the patient picked and typed, one answer for each part
+let share = {}; // a list the patient left off the slip is false here
 
-// el("p", { class: "note" }, "Hello") makes <p class="note">Hello</p>
-export function el(tag, attributes = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) {
-    if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
-    else if (value === true) node.setAttribute(name, "");
-    else if (value !== false) node.setAttribute(name, value);
-  }
-  node.append(...children.flat().filter((child) => child));
-  return node;
+function $(selector) {
+  return document.querySelector(selector);
 }
 
 // ---------------------------------------------------------------- when the sign-in did not work
 
 export function showProblem(error) {
-  const notSignedIn = /state/i.test(error.message);
-  const [title, text] = {
-    "no-patient": ["No patient was chosen", "The sandbox signed you in but did not say which patient this is. The app does not guess, so nothing was loaded."],
-    expired: ["Your sign-in has ended", "The server no longer accepts it. Access lasts one hour. Connect again to read the record."],
-  }[error.message] ?? (notSignedIn
-    ? ["You are not signed in", "This page opens after you connect. Start from the first page."]
-    : ["The sign-in did not finish", `Nothing was loaded. The sandbox or the browser said: ${error.message}`]);
+  const notSignedIn = error.message.toLowerCase().includes("state"); // the library finds no "state" value in this tab
+  let title = "The sign-in did not finish";
+  let text = `Nothing was loaded. The sandbox or the browser said: ${error.message}`;
+  if (error.message === "no-patient") {
+    title = "No patient was chosen";
+    text = "The sandbox signed you in but did not say which patient this is. The app does not guess, so nothing was loaded.";
+  } else if (error.message === "expired") {
+    title = "Your sign-in has ended";
+    text = "The server no longer accepts it. Access lasts one hour. Connect again to read the record.";
+  } else if (notSignedIn) {
+    title = "You are not signed in";
+    text = "This page opens after you connect. Start from the first page.";
+  }
+
   for (const part of ["#loading", "#record", "#bar", ".skip", ".top nav"]) $(part).hidden = true;
   $("#signout").hidden = notSignedIn;
   $("#problem").hidden = false;
@@ -41,188 +43,258 @@ export function showProblem(error) {
 
 // ---------------------------------------------------------------- the record
 
-export function showRecord(record) {
-  const saved = `l2-access-check:${record.client.patient.id}`;
-  const state = JSON.parse(sessionStorage.getItem(saved)) ?? { answers: {}, share: {} };
-  const changed = () => {
-    sessionStorage.setItem(saved, JSON.stringify(state)); // this tab only, gone when it closes
-    drawSlip(record, state, changed);
-  };
-  const again = async (type) => {
-    try {
-      if (type === "Patient") record.person = await loadPatient(record.client);
-      else record.lists[type] = await loadList(record.client, type);
-    } catch (error) {
-      return showProblem(error);
-    }
-    draw();
-    $(`#list-${type} h2`).focus();
-  };
-
-  // Runs when the record is here, and once more after every "Try again".
-  const draw = () => {
-    dropOldAnswers(state.answers, record);
-    const { name, born } = whoIs(record.person);
-    $("#who").textContent = `${name}, born ${born}`;
-    $("#when").textContent = `Practice data. Read from the SMART Health IT sandbox on ${record.loadedAt.toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}`;
-    $("#saved").textContent = record.person.state === "found" ? "" : "The IPS file needs your name and birth date, and the app did not get them.";
-
-    const gaps = findGaps(record);
-    $("#gaps").replaceChildren(
-      ...(gaps.length
-        ? gaps.map((gap) => el("li", {}, el("strong", {}, gap.title), el("span", {}, gap.text)))
-        : [el("li", {}, el("span", {}, "None of these lists came back empty. Still check that each one is right."))]),
-    );
-
-    $("#form").replaceChildren(
-      detailsSection(record.person, state, changed, again),
-      ...LISTS.map((list, i) => listSection(list, i + 2, record, state, changed, again)),
-    );
-    changed();
-    $("#signin-body").replaceChildren(...signInDetails(record));
-  };
-
-  draw();
+// app.js calls this once, when the records are here.
+export function showRecord(newRecord) {
+  record = newRecord;
+  const saved = JSON.parse(sessionStorage.getItem(savedName())); // there after a reload, null the first time
+  if (saved) {
+    answers = saved.answers;
+    share = saved.share;
+  }
+  drawShareBoxes();
+  drawPage();
   $("#loading").hidden = true;
   $("#record").hidden = false;
   $("#bar").hidden = false;
   $("#who").focus(); // tells a screen reader that the record is here
 }
 
+// Draws everything. It runs when the records are here, and again after every "Try again".
+function drawPage() {
+  dropOldAnswers(answers, record);
+  const who = whoIs(record.person);
+  const when = record.loadedAt.toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" });
+  $("#who").textContent = `${who.name}, born ${who.born}`;
+  $("#when").textContent = `Practice data. Read from the SMART Health IT sandbox on ${when}`;
+
+  const canSave = record.person.state === "found";
+  $("#save").disabled = !canSave;
+  $("#saved").textContent = canSave ? "" : "The IPS file needs your name and birth date, and the app did not get them.";
+
+  drawGaps();
+  $("#form").replaceChildren(detailsSection());
+  for (let i = 0; i < LISTS.length; i++) $("#form").append(listSection(LISTS[i], i + 2)); // part 1 is "Your details"
+  changed();
+  $("#signin-body").replaceChildren(...signInDetails(record));
+}
+
+// The box named "Ask about these first".
+function drawGaps() {
+  $("#gaps").replaceChildren();
+  for (const gap of findGaps(record)) {
+    $("#gaps").append(el("li", {}, el("strong", {}, gap.title), el("span", {}, gap.text)));
+  }
+  if ($("#gaps").children.length === 0) {
+    $("#gaps").append(el("li", {}, el("span", {}, "None of these lists came back empty. Still check that each one is right.")));
+  }
+}
+
+// Runs after every answer. The answers stay in this tab and are gone when it closes.
+function changed() {
+  sessionStorage.setItem(savedName(), JSON.stringify({ answers: answers, share: share }));
+  drawSlip();
+}
+
+function savedName() {
+  return "l2-access-check:" + record.client.patient.id;
+}
+
+// Asks the server for one part again.
+async function tryAgain(type) {
+  try {
+    if (type === "Patient") record.person = await loadPatient(record.client);
+    else record.lists[type] = await loadList(record.client, type);
+  } catch (error) {
+    showProblem(error);
+    return;
+  }
+  drawPage();
+  $("#list-" + type + " h2").focus();
+}
+
+// ---------------------------------------------------------------- the six parts
+
+// Part 1: name, birth date, phone, address and language.
+function detailsSection() {
+  const { state, patient } = record.person;
+  const found = state === "found";
+  const part = el("section", { class: "part", id: "list-Patient" });
+  part.append(heading(1, "Your details", found ? "1 record came back" : STATUS[state], !found));
+
+  if (found) {
+    const details = detailsOf(patient);
+    const list = el("dl", {});
+    list.append(el("div", {}, el("dt", {}, "Name"), cell("dd", details.name)));
+    list.append(el("div", {}, el("dt", {}, "Birth date"), cell("dd", details.born)));
+    list.append(el("div", {}, el("dt", {}, "Phone"), cell("dd", details.phone)));
+    list.append(el("div", {}, el("dt", {}, "Address"), cell("dd", details.address)));
+    list.append(el("div", {}, el("dt", {}, "Language"), cell("dd", details.language)));
+    part.append(list);
+  } else {
+    part.append(el("p", { class: "missing" }, whyMissing(state, "details")));
+  }
+  if (state === "failed") part.append(tryAgainButton("Patient"));
+  part.append(el("p", { class: "small" }, `Need an interpreter? This app does not look that up. Pick ${found ? "Needs a change" : "Yes"} and write it down.`));
+  part.append(question("Patient", record.person));
+  return part;
+}
+
+// Parts 2 to 6: one list each.
+function listSection(list, number) {
+  const { state, items, leftOut } = record.lists[list.type];
+  const current = items.filter((item) => !isPast(item));
+  const past = items.filter((item) => isPast(item));
+
+  let status = STATUS[state];
+  if (state === "found") status = items.length === 1 ? "1 record came back" : `${items.length} records came back`;
+  if (past.length > 0) status += `, ${past.length} past`;
+
+  const part = el("section", { class: "part", id: "list-" + list.type });
+  part.append(heading(number, list.title, status, state !== "found"));
+  if (state === "none") part.append(el("p", { class: "missing" }, list.empty));
+  if (state === "blocked" || state === "failed") part.append(el("p", { class: "missing" }, whyMissing(state, list.words)));
+  if (state === "failed") part.append(tryAgainButton(list.type));
+  if (current.length > 0) part.append(table(list, current));
+  if (state === "found" && current.length === 0) part.append(el("p", {}, "Nothing current is on file."));
+  if (past.length > 0) part.append(el("details", {}, el("summary", {}, `Show ${past.length} past`), table(list, past)));
+  if (leftOut > 0) part.append(el("p", { class: "small" }, `${leftOut} left out, because the chart marks them as mistakes or they are not about you.`));
+  part.append(question(list.type, record.lists[list.type]));
+  return part;
+}
+
 // What the page says when there is nothing to show. "Not allowed" and "did not load" are never the same as empty.
 const STATUS = { none: "No records came back", blocked: "Not allowed to read", failed: "Did not load" };
-const whyMissing = (outcome, words) => ({
-  blocked: `The app does not have permission to read your ${words}, so it did not get them. There may be something on file.`,
-  failed: `Your ${words} did not load. There may be something on file.`,
-})[outcome];
-const tryAgain = (outcome, onclick) => outcome === "failed" && el("button", { type: "button", onclick }, "Try again");
 
-function detailsSection(person, state, changed, again) {
-  const found = person.state === "found";
-  const d = detailsOf(person.patient);
-  const rows = [["Name", d.name], ["Birth date", d.born], ["Phone", d.phone], ["Address", d.address], ["Language", d.language]];
-  return el("section", { class: "part", id: "list-Patient" },
-    heading(1, "Your details", found ? "1 record came back" : STATUS[person.state], !found),
-    found
-      ? el("dl", {}, rows.map(([label, value]) => el("div", {}, el("dt", {}, label), el("dd", value ? {} : { class: "blank" }, value || "Not recorded"))))
-      : el("p", { class: "missing" }, whyMissing(person.state, "details")),
-    tryAgain(person.state, () => again("Patient")),
-    el("p", { class: "small" }, `Need an interpreter? This app does not look that up. Pick ${found ? "Needs a change" : "Yes"} and write it down.`),
-    question("Patient", person, state, changed),
-  );
+function whyMissing(state, words) {
+  if (state === "blocked") return `The app does not have permission to read your ${words}, so it did not get them. There may be something on file.`;
+  return `Your ${words} did not load. There may be something on file.`;
 }
 
-function listSection(list, number, record, state, changed, again) {
-  const { type, title, words, empty } = list;
-  const { state: outcome, items, leftOut } = record.lists[type];
-  const now = items.filter((item) => !isPast(item));
-  const past = items.filter(isPast);
-  const count = `${items.length} ${items.length === 1 ? "record" : "records"} came back`;
-
-  const status = outcome === "found" ? (past.length ? `${count}, ${past.length} past` : count) : STATUS[outcome];
-  const message = outcome === "none" ? empty : whyMissing(outcome, words);
-
-  return el("section", { class: "part", id: `list-${type}` },
-    heading(number, title, status, outcome !== "found"),
-    message && el("p", { class: "missing" }, message),
-    tryAgain(outcome, () => again(type)),
-    now.length > 0 && table(list, now, record),
-    outcome === "found" && !now.length && el("p", {}, "Nothing current is on file."),
-    past.length > 0 && el("details", {}, el("summary", {}, `Show ${past.length} past`), table(list, past, record)),
-    leftOut > 0 && el("p", { class: "small" }, `${leftOut} left out, because the chart marks them as mistakes or they are not about you.`),
-    question(type, record.lists[type], state, changed),
-  );
-}
-
-const heading = (number, title, status, missing) =>
-  el("header", {},
+function heading(number, title, status, isGap) {
+  return el("header", {},
     el("h2", { tabindex: "-1" }, el("span", { class: "number", "aria-hidden": "true" }, String(number)), title),
-    el("p", { class: missing ? "status gap" : "status" }, status));
-
-function table({ title, columns, rows }, items, record) {
-  return el("table", {},
-    el("caption", { class: "hidden" }, title),
-    el("thead", {}, el("tr", {}, columns.map((name) => el("th", { scope: "col" }, name)))),
-    el("tbody", {}, rows(items, record.lists.Condition.items).map((cells) =>
-      el("tr", {}, cells.map((cell) => el("td", cell ? {} : { class: "blank" }, cell || "Not recorded"))))),
+    el("p", { class: isGap ? "status gap" : "status" }, status),
   );
 }
 
-// The patient's answer. It is saved in this tab and shown on the slip. It is never sent to the server.
-function question(type, cameBack, state, changed) {
+function tryAgainButton(type) {
+  const button = el("button", { type: "button" }, "Try again");
+  button.addEventListener("click", () => tryAgain(type));
+  return button;
+}
+
+function table(list, items) {
+  const head = el("tr", {});
+  for (const name of list.columns) head.append(el("th", { scope: "col" }, name));
+
+  const body = el("tbody", {});
+  for (const values of rowsFor(list.type, items, record.lists.Condition.items)) {
+    const row = el("tr", {});
+    for (const value of values) row.append(cell("td", value));
+    body.append(row);
+  }
+  return el("table", {}, el("caption", { class: "hidden" }, list.title), el("thead", {}, head), body);
+}
+
+// One value on the page. An empty one says "Not recorded".
+function cell(tag, value) {
+  if (value) return el(tag, {}, value);
+  return el(tag, { class: "blank" }, "Not recorded");
+}
+
+// One question with its choices. "Yes" and "Needs a change" also open a box for a short note.
+// The answer is saved in this tab and shown on the slip. It is never sent to the server.
+function question(type, cameBack) {
   const { text, options } = questionFor(type, cameBack);
-  const answer = state.answers[type];
-  const wantsNote = (choice) => choice === "Needs a change" || choice === "Yes";
+  const answer = answers[type] || { choice: "", note: "" };
 
-  const note = el("input", { type: "text", maxlength: "120", value: answer?.note ?? "", autocomplete: "off",
-    oninput: () => { state.answers[type].note = note.value.trim(); changed(); } });
-  const noteLabel = el("label", { class: "note", hidden: !wantsNote(answer?.choice) }, "What should the clinic know?", note);
+  const note = el("input", { type: "text", maxlength: "120", value: answer.note, autocomplete: "off" });
+  note.addEventListener("input", () => {
+    answers[type].note = note.value.trim();
+    changed();
+  });
+  const noteBox = el("label", { class: "note" }, "What should the clinic know?", note);
+  noteBox.hidden = !wantsNote(answer.choice);
 
-  return el("fieldset", { class: "ask" },
-    el("legend", {}, text),
-    el("div", { class: "choices" }, options.map((choice) =>
-      el("label", {},
-        el("input", { type: "radio", name: `answer-${type}`, value: choice, checked: choice === answer?.choice,
-          onchange: () => {
-            state.answers[type] = { asked: text, choice, note: wantsNote(choice) ? note.value.trim() : "" };
-            noteLabel.hidden = !wantsNote(choice);
-            changed();
-          } }),
-        el("span", {}, choice)))),
-    noteLabel,
-  );
+  const choices = el("div", { class: "choices" });
+  for (const choice of options) {
+    const button = el("input", { type: "radio", name: "answer-" + type, value: choice });
+    button.checked = choice === answer.choice;
+    button.addEventListener("change", () => {
+      answers[type] = { asked: text, choice: choice, note: wantsNote(choice) ? note.value.trim() : "" };
+      noteBox.hidden = !wantsNote(choice);
+      changed();
+    });
+    choices.append(el("label", {}, button, el("span", {}, choice)));
+  }
+  return el("fieldset", { class: "ask" }, el("legend", {}, text), choices, noteBox);
+}
+
+function wantsNote(choice) {
+  return choice === "Yes" || choice === "Needs a change";
 }
 
 // ---------------------------------------------------------------- the front desk slip
 
-function drawSlip(record, state, changed) {
-  const parts = { record, answers: state.answers, share: state.share };
-  const slip = buildSlip(parts);
-  const text = codeText(parts);
-  const group = (title, lines) => lines.length > 0 && [el("h3", {}, title), el("ul", {}, lines.map((line) => el("li", {}, line)))];
+// Draws the words on the slip, the QR code and the text a scanner reads.
+function drawSlip() {
+  const slip = buildSlip({ record, answers, share });
+  const text = codeText({ record, answers, share }); // null when the slip is too long for a code
 
   const total = LISTS.length + 1 - slip.leftOff.length;
-  $("#progress").textContent = `${total - slip.unanswered.length} of ${total} checked`;
-  $("#bar-progress").textContent = $("#progress").textContent;
+  const progress = `${total - slip.unanswered.length} of ${total} checked`;
+  $("#progress").textContent = progress;
+  $("#bar-progress").textContent = progress;
 
-  $("#slip-text").replaceChildren(...[
-    el("p", { class: "name" }, slip.name),
-    el("p", {}, `Born ${slip.born}`),
-    group("Please check", slip.check),
-    group("Patient says (not verified)", slip.says),
-    group("Not checked by the patient yet", slip.unanswered.length ? [slip.unanswered.join(", ")] : []),
-    group("On file", slip.onFile),
-    group("Left off by the patient", slip.leftOff.length ? [slip.leftOff.join(", ")] : []),
-    el("p", { class: "small" }, `L2 Access Check, ${slip.made}. Practice data. Not a real patient.`),
-  ].flat().filter(Boolean));
+  $("#slip-text").replaceChildren(el("p", { class: "name" }, slip.name), el("p", {}, `Born ${slip.born}`));
+  addGroup("Please check", slip.check);
+  addGroup("Patient says (not verified)", slip.says);
+  addGroup("Not checked by the patient yet", oneLine(slip.unanswered));
+  addGroup("On file", slip.onFile);
+  addGroup("Left off by the patient", oneLine(slip.leftOff));
+  $("#slip-text").append(el("p", { class: "small" }, `L2 Access Check, ${slip.made}. Practice data. Not a real patient.`));
 
-  $("#code").replaceChildren(text ? drawCode(text) : el("p", {}, "This slip is too long for a code. Print it instead."));
-  $("#scanner-text").textContent = text ?? "";
+  if (text) $("#code").replaceChildren(drawCode(text));
+  else $("#code").replaceChildren(el("p", {}, "This slip is too long for a code. Print it instead."));
+  $("#scanner-text").textContent = text || "";
+}
 
-  if (!$("#share input")) {
-    $("#share").append(...LISTS.map(({ type, title }) =>
-      el("label", {},
-        el("input", { type: "checkbox", checked: state.share[type] !== false,
-          onchange: (event) => { state.share[type] = event.target.checked; changed(); } }),
-        el("span", {}, title))));
+function addGroup(title, lines) {
+  if (lines.length === 0) return;
+  const list = el("ul", {});
+  for (const line of lines) list.append(el("li", {}, line));
+  $("#slip-text").append(el("h3", {}, title), list);
+}
+
+// One box for each list. The patient can take a list off the slip.
+function drawShareBoxes() {
+  for (const list of LISTS) {
+    const box = el("input", { type: "checkbox" });
+    box.checked = share[list.type] !== false;
+    box.addEventListener("change", () => {
+      share[list.type] = box.checked;
+      changed();
+    });
+    $("#share").append(el("label", {}, box, el("span", {}, list.title)));
   }
-
-  $("#print").onclick = () => print();
-  $("#save").disabled = record.person.state !== "found"; // IPS needs a name and a birth date
-  $("#save").onclick = () => {
-    saveFile("visit-summary-ips.json", buildIps({ record, says: slip.says, share: state.share }));
-    $("#saved").textContent = "Your browser is saving visit-summary-ips.json.";
-  };
 }
 
-function saveFile(name, content) {
-  const link = el("a", { download: name, href: URL.createObjectURL(new Blob([JSON.stringify(content, null, 2)], { type: "application/fhir+json" })) });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-}
+// ---------------------------------------------------------------- the buttons
+
+$("#print").addEventListener("click", () => window.print());
+
+// Saves the record as an IPS file. ips.js makes the content.
+$("#save").addEventListener("click", () => {
+  const says = buildSlip({ record, answers, share }).says;
+  const text = JSON.stringify(buildIps({ record, says, share }), null, 2);
+  const address = URL.createObjectURL(new Blob([text], { type: "application/fhir+json" }));
+  el("a", { download: "visit-summary-ips.json", href: address }).click();
+  setTimeout(() => URL.revokeObjectURL(address), 60000); // free the memory after a minute
+  $("#saved").textContent = "Your browser is saving visit-summary-ips.json.";
+});
 
 // Signing out removes the token and the patient's answers from this tab.
-// replace() also drops this page from the tab's history, so Back cannot bring the record up again.
+// replace() also takes this page out of the tab's history, so Back can't bring the record up again.
 $("#signout").addEventListener("click", () => {
   sessionStorage.clear();
   location.replace("index.html");

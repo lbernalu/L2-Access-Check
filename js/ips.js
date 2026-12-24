@@ -1,77 +1,66 @@
-// Builds an International Patient Summary (IPS), HL7's standard document for a short health summary.
+// Makes an International Patient Summary (IPS). That is HL7's standard document for a short health summary.
 // https://hl7.org/fhir/uv/ips/STU2.0.1/
-import { LISTS, NOT_SHOWN, isPast } from "./records.js";
+//
+// The file is a FHIR Bundle. The first entry is a Composition, which works like a table of contents.
+// Each section in it points to the records, and the records come after it in the same file.
+import { LISTS, NOT_SHOWN, isPast, rowsFor } from "./records.js";
 
-// The IPS sections this app can fill, with their LOINC codes. IPS always requires the first three.
-// IPS has no insurance section, so insurance stays on the slip only.
+// The sections my app can fill, with their LOINC codes. IPS always needs the first three.
+// IPS has no insurance section, so insurance is on the slip only.
 const SECTIONS = [
-  { type: "MedicationRequest", title: "Medicines", code: "10160-0", display: "History of Medication use Narrative", required: true },
-  { type: "AllergyIntolerance", title: "Allergies", code: "48765-2", display: "Allergies and adverse reactions Document", required: true },
-  { type: "Condition", title: "Health problems", code: "11450-4", display: "Problem list - Reported", required: true, keep: (r) => !isPast(r) },
-  { type: "Condition", title: "Past health problems", code: "11348-0", display: "History of Past illness note", keep: isPast },
-  { type: "Immunization", title: "Vaccines", code: "11369-6", display: "History of Immunization note" },
+  { type: "MedicationRequest", which: "all", required: true, title: "Medicines", code: "10160-0", display: "History of Medication use Narrative" },
+  { type: "AllergyIntolerance", which: "all", required: true, title: "Allergies", code: "48765-2", display: "Allergies and adverse reactions Document" },
+  { type: "Condition", which: "current", required: true, title: "Health problems", code: "11450-4", display: "Problem list - Reported" },
+  { type: "Condition", which: "past", required: false, title: "Past health problems", code: "11348-0", display: "History of Past illness note" },
+  { type: "Immunization", which: "all", required: false, title: "Vaccines", code: "11369-6", display: "History of Immunization note" },
 ];
 
-// An empty list is never written as "none known". Only a clinician or the patient can say that.
-const WHY_EMPTY = {
-  none: ["unavailable", "Unavailable", "The server returned no records for this list. This is not a statement that there are none."],
-  blocked: ["unavailable", "Unavailable", "The app was not allowed to read this list."],
-  failed: ["unavailable", "Unavailable", "This list did not load."],
-  past: ["unavailable", "Unavailable", "No current health problems are on file. Past problems are listed below. This is not a statement that there are none."],
-  off: ["withheld", "Information Withheld", "The patient left this list off."],
-};
+export function buildIps({ record, says, share }) {
+  const made = record.loadedAt.toISOString();
+  const server = record.client.state.serverUrl;
+  const patient = copyOf(record.person.patient, record, share);
+  const app = { resourceType: "Device", id: crypto.randomUUID(), deviceName: [{ name: "L2 Access Check", type: "user-friendly-name" }] };
 
-export function buildIps({ record, says, share, id = () => crypto.randomUUID() }) {
-  const base = record.client.state.serverUrl.replace(/\/$/, "");
-  const urlOf = (resource) => `${base}/${resource.resourceType}/${resource.id}`;
-  const now = record.loadedAt.toISOString();
-  // Links to the health problems that will be in this file, in both ways a server can write them.
-  const problems = share.Condition === false ? [] : record.lists.Condition.items;
-  const inFile = new Set(problems.flatMap((problem) => [`Condition/${problem.id}`, urlOf(problem)]));
-  const entries = [];
-  const sections = [];
+  const contents = {
+    resourceType: "Composition",
+    id: crypto.randomUUID(),
+    status: "final",
+    type: loinc("60591-5", "Patient summary Document"),
+    subject: { reference: addressOf(patient, server) },
+    date: made,
+    author: [{ reference: "urn:uuid:" + app.id, display: "L2 Access Check" }],
+    title: "Patient summary (practice data)",
+    section: [],
+  };
+  const entries = [
+    { fullUrl: "urn:uuid:" + contents.id, resource: contents },
+    { fullUrl: addressOf(patient, server), resource: patient },
+  ];
 
-  for (const { type, title, code, display, required, keep = () => true } of SECTIONS) {
-    const list = record.lists[type];
-    const state = share[type] === false ? "off" : list.state;
-    const items = state === "found" ? list.items.filter(keep) : [];
-    if (!items.length && !required) continue;
+  for (const wanted of SECTIONS) {
+    const items = itemsFor(wanted, record, share);
+    if (items.length === 0 && !wanted.required) continue;
 
-    const section = { title, code: { coding: [{ system: "http://loinc.org", code, display }] } };
-    if (items.length) {
-      section.text = narrative(rowsAsText(type, items, record.lists.Condition.items, share));
-      section.entry = items.map((item) => ({ reference: urlOf(item) }));
-      entries.push(...items.map((item) => ({ fullUrl: urlOf(item), resource: copy(item, share, inFile) })));
+    const section = { title: wanted.title, code: loinc(wanted.code, wanted.display) };
+    if (items.length > 0) {
+      section.text = asHtml(asSentences(wanted.type, items, record, share));
+      section.entry = items.map((item) => ({ reference: addressOf(item, server) }));
     } else {
-      const [reason, name, words] = WHY_EMPTY[state === "found" ? "past" : state];
-      section.text = narrative([words]);
-      section.emptyReason = { coding: [{ system: "http://terminology.hl7.org/CodeSystem/list-empty-reason", code: reason, display: name }], text: words };
+      addWhyEmpty(section, record.lists[wanted.type].state, share[wanted.type] === false);
     }
-    sections.push(section);
+    contents.section.push(section);
+    for (const item of items) entries.push({ fullUrl: addressOf(item, server), resource: copyOf(item, record, share) });
   }
 
-  // The patient's own words go in their own section, so nobody mistakes them for the chart.
-  if (says.length) {
-    sections.push({
+  // The patient's own words get their own section, so nobody thinks they came from the chart.
+  if (says.length > 0) {
+    contents.section.push({
       title: "What the patient says",
-      code: { coding: [{ system: "http://loinc.org", code: "81338-6", display: "Patient Goals, preferences, and priorities for care experience" }] },
-      text: narrative(["Typed by the patient in L2 Access Check. Not verified by a clinic.", ...says]),
+      code: loinc("81338-6", "Patient Goals, preferences, and priorities for care experience"),
+      text: asHtml(["Typed by the patient in L2 Access Check. Not verified by a clinic."].concat(says)),
     });
   }
-
-  const patient = copy(record.person.patient, share, inFile);
-  const app = { resourceType: "Device", id: id(), deviceName: [{ name: "L2 Access Check", type: "user-friendly-name" }] };
-  const document = {
-    resourceType: "Composition",
-    id: id(),
-    status: "final",
-    type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
-    subject: { reference: urlOf(patient) },
-    date: now,
-    author: [{ reference: `urn:uuid:${app.id}`, display: "L2 Access Check" }],
-    title: "Patient summary (practice data)",
-    section: sections,
-  };
+  entries.push({ fullUrl: "urn:uuid:" + app.id, resource: app });
 
   return {
     resourceType: "Bundle",
@@ -79,43 +68,101 @@ export function buildIps({ record, says, share, id = () => crypto.randomUUID() }
       profile: ["http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips"],
       security: [{ system: "http://terminology.hl7.org/CodeSystem/v3-ActReason", code: "HTEST", display: "test health data" }],
     },
-    identifier: { system: "urn:ietf:rfc:3986", value: `urn:uuid:${id()}` },
+    identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
     type: "document",
-    timestamp: now,
-    entry: [
-      { fullUrl: `urn:uuid:${document.id}`, resource: document },
-      { fullUrl: urlOf(patient), resource: patient },
-      ...entries,
-      { fullUrl: `urn:uuid:${app.id}`, resource: app },
-    ],
+    timestamp: made,
+    entry: entries,
   };
 }
 
-// The record as the server sent it, minus links to things that are not in the file (visits, staff, places).
-// A medicine links to the health problem it was ordered for. The link stays only when that problem is in the file.
-// If the list was blocked or did not load, the words stay, without the link.
-// If the patient left health problems off, the words go too.
-function copy(resource, share, inFile) {
-  const { meta, text, encounter, requester, recorder, asserter, performer, location, reasonReference, reasonCode, ...rest } = resource;
-  if (share.Condition === false) return rest;
-  if (reasonCode) rest.reasonCode = reasonCode;
-  if (reasonReference) {
-    rest.reasonReference = reasonReference.map((link) => (inFile.has(link.reference) ? link : { display: link.display ?? NOT_SHOWN }));
+function loinc(code, display) {
+  return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
+}
+
+// Where a record lives on the server, like https://server/fhir/Condition/456
+function addressOf(resource, server) {
+  return `${server.replace(/\/$/, "")}/${resource.resourceType}/${resource.id}`;
+}
+
+// The records that go in one section. A list the patient left off gives nothing.
+function itemsFor(wanted, record, share) {
+  if (share[wanted.type] === false) return [];
+  const items = record.lists[wanted.type].items;
+  if (wanted.which === "current") return items.filter((item) => !isPast(item));
+  if (wanted.which === "past") return items.filter((item) => isPast(item));
+  return items;
+}
+
+// An empty section has to say why it is empty. My app never writes "none known".
+// Only a clinician or the patient can say that.
+function addWhyEmpty(section, state, leftOff) {
+  let code = "unavailable";
+  let display = "Unavailable";
+  let words = "The server returned no records for this list. This is not a statement that there are none.";
+  if (state === "blocked") words = "The app was not allowed to read this list.";
+  if (state === "failed") words = "This list did not load.";
+  if (state === "found") words = "No current health problems are on file. Past problems are listed below. This is not a statement that there are none.";
+  if (leftOff) {
+    code = "withheld";
+    display = "Information Withheld";
+    words = "The patient left this list off.";
   }
-  return rest;
+  section.text = asHtml([words]);
+  section.emptyReason = { coding: [{ system: "http://terminology.hl7.org/CodeSystem/list-empty-reason", code: code, display: display }], text: words };
 }
 
-// The same columns as the page, one line of plain words per record.
-function rowsAsText(type, items, problems, share) {
-  const { columns, rows } = LISTS.find((list) => list.type === type);
-  const leaveOut = share.Condition === false ? "Ordered for" : "";
-  return rows(items, problems).map((cells) =>
-    cells.map((cell, i) => columns[i] !== leaveOut && `${columns[i]}: ${cell || "not recorded"}`).filter(Boolean).join(". "));
+// These fields point to things that are not in the file, like visits, staff and places. So they stay out.
+const NOT_IN_FILE = ["meta", "text", "encounter", "requester", "recorder", "asserter", "performer", "location"];
+
+// A record the way the server sent it, without the links that would lead nowhere.
+function copyOf(resource, record, share) {
+  const copy = { ...resource };
+  for (const field of NOT_IN_FILE) delete copy[field];
+
+  // A medicine can say which health problem it is for. If the patient left health problems off, that goes too.
+  if (share.Condition === false) {
+    delete copy.reasonCode;
+    delete copy.reasonReference;
+  }
+  // The link stays only when that health problem is in the file. If it isn't, I keep the words without the link.
+  if (copy.reasonReference) {
+    copy.reasonReference = copy.reasonReference.map((link) => {
+      if (isInFile(link, record)) return link;
+      return { display: link.display || NOT_SHOWN };
+    });
+  }
+  return copy;
 }
 
-const safe = (text) => text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+// A server can write a link in a short way (Condition/456) or as the full address.
+function isInFile(link, record) {
+  const server = record.client.state.serverUrl;
+  return record.lists.Condition.items.some((problem) => {
+    return link.reference === "Condition/" + problem.id || link.reference === addressOf(problem, server);
+  });
+}
 
-function narrative(lines) {
-  const list = lines.map((line) => `<li>${safe(line)}</li>`).join("");
+// The same columns as the page, with one sentence for each record: "Medicine: Aspirin. Ordered for: not recorded. ..."
+function asSentences(type, items, record, share) {
+  const columns = LISTS.find((list) => list.type === type).columns;
+  const sentences = [];
+  for (const values of rowsFor(type, items, record.lists.Condition.items)) {
+    const parts = [];
+    for (let i = 0; i < columns.length; i++) {
+      if (columns[i] === "Ordered for" && share.Condition === false) continue; // it would name a problem the patient left off
+      parts.push(`${columns[i]}: ${values[i] || "not recorded"}`);
+    }
+    sentences.push(parts.join(". "));
+  }
+  return sentences;
+}
+
+// IPS wants every section in words too, as a small piece of HTML.
+// Changing & < and > keeps the patient's words from turning into code.
+function asHtml(lines) {
+  let list = "";
+  for (const line of lines) {
+    list += "<li>" + line.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;") + "</li>";
+  }
   return { status: "generated", div: `<div xmlns="http://www.w3.org/1999/xhtml"><ul>${list}</ul></div>` };
 }

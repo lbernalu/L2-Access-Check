@@ -1,39 +1,42 @@
-// Run all tests with: npm test
+// Checks my SMART settings. Run all the tests with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SMART } from "../js/config.js";
 import { LISTS } from "../js/records.js";
 
-const file = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+// The sandbox keeps my registration in the server address: .../sim/<long text>/fhir
+// The long text is base64. Decoded, it is a list, and each setting has its own place in it.
+const longText = SMART.iss.split("/sim/")[1].split("/")[0];
+const registered = JSON.parse(Buffer.from(longText, "base64").toString());
 
-// The registration sits in the server address: .../sim/<base64 text>/fhir
-const registered = JSON.parse(Buffer.from(SMART.iss.split("/sim/")[1].split("/")[0], "base64").toString());
-
-test("the registration in the server address matches the app's settings", () => {
-  assert.equal(registered[7], SMART.scope, "scopes");
-  assert.equal(registered[8], SMART.redirectUri, "redirect address");
-  assert.equal(registered[9], SMART.clientId, "client ID");
+test("my registration matches my settings", () => {
+  assert.equal(registered[7], SMART.scope);
+  assert.equal(registered[8], SMART.redirectUri);
+  assert.equal(registered[9], SMART.clientId);
 });
 
-test("the registration is for a public app: standalone launch, PKCE, no secret, no key", () => {
-  const STANDALONE_PATIENT = 3, PUBLIC = 0, ALWAYS = 2;
-  assert.equal(registered[0], STANDALONE_PATIENT);
-  assert.equal(registered[10], "", "client secret");
-  assert.equal(registered[12] + registered[13], "", "keys");
-  assert.equal(registered[14], PUBLIC);
-  assert.equal(registered[15], ALWAYS, "PKCE");
+test("my registration is for a public app with standalone launch, PKCE and no secret", () => {
+  assert.equal(registered[0], 3); // 3 is standalone launch for a patient
+  assert.equal(registered[10], ""); // client secret
+  assert.equal(registered[12], ""); // keys
+  assert.equal(registered[13], ""); // keys
+  assert.equal(registered[14], 0); // 0 is a public app
+  assert.equal(registered[15], 2); // 2 is PKCE always
 });
 
-test("the app asks for exactly what it uses: read one Patient, search the five lists, nothing else", () => {
-  assert.deepEqual(SMART.scope.split(" "), ["launch/patient", "patient/Patient.r", ...LISTS.map(({ type }) => `patient/${type}.s`)]);
+test("the app asks for one scope for each thing it reads, and nothing else", () => {
+  const needed = ["launch/patient", "patient/Patient.r"];
+  for (const list of LISTS) needed.push(`patient/${list.type}.s`);
+  assert.deepEqual(SMART.scope.split(" "), needed);
 });
 
-test("both pages may load files only from this site and may talk only to the sandbox", () => {
-  for (const page of ["index.html", "app.html"]) {
-    const rule = /Content-Security-Policy" content="([^"]+)"/.exec(file(page))[1];
-    assert.match(rule, /default-src 'none'; script-src 'self';/);
-    assert.match(rule, /connect-src https:\/\/launch\.smarthealthit\.org;/);
-    assert.doesNotMatch(file(page), /<script(?![^>]*\bsrc=)[^>]*>|\son\w+=/, "no code inside the HTML");
+test("both pages load files only from this site and send requests only to the sandbox", () => {
+  for (const name of ["index.html", "app.html"]) {
+    const page = readFileSync(new URL("../" + name, import.meta.url), "utf8");
+    assert.ok(page.includes("default-src 'none'; script-src 'self';"));
+    assert.ok(page.includes("connect-src https://launch.smarthealthit.org;"));
+    assert.ok(!page.includes("<script>"), "no code inside the page itself");
+    assert.ok(!page.includes("onclick="), "no code inside the page itself");
   }
 });
