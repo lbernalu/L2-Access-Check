@@ -1,16 +1,14 @@
 // The front desk slip. The slip on the page, the printed slip and the QR code all come from buildSlip(),
 // so they always say the same thing.
-import { LISTS, detailsOf, findGaps, isPast, nameOf, showDate } from "./records.js";
+import { LISTS, findGaps, isPast, nameOf, showDate, whoIs } from "./records.js";
 
 // "answers" is what the patient typed or picked. "share" says which lists the patient put on the slip.
 export function buildSlip({ record, answers, share, short = false }) {
-  const { name, born } = detailsOf(record.person.patient);
   const sections = [{ type: "Patient", title: "Your details" }, ...LISTS];
   const onSlip = sections.filter(({ type }) => share[type] !== false);
 
   return {
-    name: name || "Name not on file",
-    born: born || "not on file",
+    ...whoIs(record.person), // name and born
     made: record.loadedAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }),
     check: findGaps(record, share).map((gap) => `${gap.title}: ${gap.slip}`),
     says: onSlip.filter(({ type }) => answers[type]?.choice).map(({ type, title }) => {

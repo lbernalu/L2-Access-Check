@@ -43,7 +43,7 @@ export function signInDetails({ client, person, lists }) {
     return [scope, given ? "Granted" : "Not granted", WHY[scope]];
   });
 
-  const result = ({ state, items }) => ({ found: `${items?.length ?? 1} returned`, none: "0 returned", blocked: "Not asked, no permission", failed: "Failed" })[state];
+  const result = ({ state, items }) => ({ found: `${items?.length ?? 1} returned`, none: "0 returned", blocked: "No permission", failed: "Failed" })[state];
   const requests = [
     ["Patient/{id}", result(person), "Your details"],
     ...LISTS.map(({ type, title }) => [`${type}?patient={id}`, result(lists[type]), title]),

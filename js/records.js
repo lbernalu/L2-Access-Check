@@ -14,7 +14,7 @@ export const LISTS = [
     empty: "No insurance record came back. Bring your card to the visit.",
     askFound: "Is this your insurance?",
     askEmpty: "Do you have an insurance card to bring?",
-    no: "No",
+    no: "No card to bring",
   },
   {
     type: "AllergyIntolerance",
@@ -176,7 +176,7 @@ function reactionOf(allergy) {
 function reasonOf(order, problems = []) {
   const linked = (order.reasonReference ?? []).map((link) => {
     const problem = problems.find((p) => p.id === link.reference?.split("/").pop());
-    return problem ? nameOf(problem) : link.display;
+    return problem ? nameOf(problem) : link.display ?? NOT_SHOWN; // the link is there, the problem is not
   });
   return [...linked, ...(order.reasonCode ?? []).map(textOf)].filter(Boolean).join(", ");
 }
@@ -217,6 +217,16 @@ export function detailsOf(patient = {}) {
   };
 }
 
+// A medicine can link to a health problem that did not load or was left out. That is not the same as "not recorded".
+export const NOT_SHOWN = "A health problem not shown here";
+
+// For the top of the page and the slip. "Not on file" is only true when the details came back.
+export function whoIs({ state, patient }) {
+  const { name, born } = detailsOf(patient);
+  const missing = state === "found" ? "not on file" : "not loaded";
+  return { name: name || `Name ${missing}`, born: born || `(${missing})` };
+}
+
 // ---------------------------------------------------------------- 3. find the gaps
 
 // A clinician can write "no known allergies" in the chart. That is a record, and very different from an empty list.
@@ -253,8 +263,10 @@ export function findGaps({ person, lists }, share = {}) {
     }
   }
 
-  if (person.state !== "found") {
-    add("Patient", "Your details", "Your name and contact details could not be read. The front desk will have to ask you.", "could not be read");
+  if (person.state === "blocked") {
+    add("Patient", "Your details", "The app was not allowed to read your name and contact details. The front desk will have to ask you.", "app was not allowed to read them");
+  } else if (person.state === "failed") {
+    add("Patient", "Your details", "Your name and contact details did not load. That is a broken request, not a blank record. Press Try again below.", "did not load, contents unknown");
   } else {
     const details = detailsOf(person.patient);
     const missing = ["name", "born", "phone", "address", "language"].filter((field) => !details[field]);
@@ -265,3 +277,29 @@ export function findGaps({ person, lists }, share = {}) {
 }
 
 const allergyFirst = (a, b) => (b.type === "AllergyIntolerance") - (a.type === "AllergyIntolerance");
+
+// ---------------------------------------------------------------- 4. ask the patient
+
+const IS_IT_RIGHT = ["Looks right", "Needs a change", "Not sure"];
+
+// The question depends on what came back. With records on the page it asks if they are right.
+// With nothing to look at, it asks what the patient knows.
+export function questionFor(type, { state }) {
+  const found = state === "found";
+  if (type === "Patient") {
+    return found
+      ? { text: "Are your details right?", options: IS_IT_RIGHT }
+      : { text: "Is there something the front desk should know, like a new phone number or address?", options: ["Yes", "Nothing to add", "Not sure"] };
+  }
+  const { askFound, askEmpty, no } = LISTS.find((list) => list.type === type);
+  return found ? { text: askFound, options: IS_IT_RIGHT } : { text: askEmpty, options: ["Yes", no, "Not sure"] };
+}
+
+// An answer belongs to the question it was given to. When a list loads after all, the question changes,
+// so the old answer goes. Otherwise it would stay on the slip while the page asks something else.
+export function dropOldAnswers(answers, { person, lists }) {
+  for (const [type, { asked }] of Object.entries(answers)) {
+    const now = questionFor(type, type === "Patient" ? person : lists[type]);
+    if (asked !== now.text) delete answers[type];
+  }
+}

@@ -1,5 +1,5 @@
 // Draws the page. Text from the server always goes in as text, never as HTML, so a record cannot run code here.
-import { LISTS, detailsOf, findGaps, isPast, loadList } from "./records.js";
+import { LISTS, detailsOf, dropOldAnswers, findGaps, isPast, loadList, loadPatient, questionFor, whoIs } from "./records.js";
 import { buildSlip, codeText } from "./slip.js";
 import { buildIps } from "./ips.js";
 import { drawCode } from "./code.js";
@@ -50,78 +50,87 @@ export function showRecord(record) {
   };
   const again = async (type) => {
     try {
-      record.lists[type] = await loadList(record.client, type);
+      if (type === "Patient") record.person = await loadPatient(record.client);
+      else record.lists[type] = await loadList(record.client, type);
     } catch (error) {
       return showProblem(error);
     }
-    showRecord(record);
+    draw();
     $(`#list-${type} h2`).focus();
   };
 
-  const { name, born } = detailsOf(record.person.patient);
-  $("#who").textContent = `${name || "Name not on file"}, born ${born || "(not on file)"}`;
-  $("#when").textContent = `Practice data. Read from the SMART Health IT sandbox on ${record.loadedAt.toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}`;
+  // Runs when the record is here, and once more after every "Try again".
+  const draw = () => {
+    dropOldAnswers(state.answers, record);
+    const { name, born } = whoIs(record.person);
+    $("#who").textContent = `${name}, born ${born}`;
+    $("#when").textContent = `Practice data. Read from the SMART Health IT sandbox on ${record.loadedAt.toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}`;
+    $("#saved").textContent = record.person.state === "found" ? "" : "The IPS file needs your name and birth date, and the app did not get them.";
 
-  const gaps = findGaps(record);
-  $("#gaps").replaceChildren(
-    ...(gaps.length
-      ? gaps.map((gap) => el("li", {}, el("strong", {}, gap.title), el("span", {}, gap.text)))
-      : [el("li", {}, el("span", {}, "None of these lists came back empty. Still check that each one is right."))]),
-  );
+    const gaps = findGaps(record);
+    $("#gaps").replaceChildren(
+      ...(gaps.length
+        ? gaps.map((gap) => el("li", {}, el("strong", {}, gap.title), el("span", {}, gap.text)))
+        : [el("li", {}, el("span", {}, "None of these lists came back empty. Still check that each one is right."))]),
+    );
 
-  $("#form").replaceChildren(
-    detailsSection(record.person, state, changed),
-    ...LISTS.map((list, i) => listSection(list, i + 2, record, state, changed, again)),
-  );
-  drawSlip(record, state, changed);
-  $("#signin-body").replaceChildren(...signInDetails(record));
+    $("#form").replaceChildren(
+      detailsSection(record.person, state, changed, again),
+      ...LISTS.map((list, i) => listSection(list, i + 2, record, state, changed, again)),
+    );
+    changed();
+    $("#signin-body").replaceChildren(...signInDetails(record));
+  };
 
-  const firstTime = $("#record").hidden;
+  draw();
   $("#loading").hidden = true;
   $("#record").hidden = false;
   $("#bar").hidden = false;
-  if (firstTime) $("#who").focus(); // tells a screen reader that the record is here
+  $("#who").focus(); // tells a screen reader that the record is here
 }
 
-function detailsSection(person, state, changed) {
+// What the page says when there is nothing to show. "Not allowed" and "did not load" are never the same as empty.
+const STATUS = { none: "No records came back", blocked: "Not allowed to read", failed: "Did not load" };
+const whyMissing = (outcome, words) => ({
+  blocked: `The app does not have permission to read your ${words}, so it did not get them. There may be something on file.`,
+  failed: `Your ${words} did not load. There may be something on file.`,
+})[outcome];
+const tryAgain = (outcome, onclick) => outcome === "failed" && el("button", { type: "button", onclick }, "Try again");
+
+function detailsSection(person, state, changed, again) {
   const found = person.state === "found";
   const d = detailsOf(person.patient);
   const rows = [["Name", d.name], ["Birth date", d.born], ["Phone", d.phone], ["Address", d.address], ["Language", d.language]];
   return el("section", { class: "part", id: "list-Patient" },
-    heading(1, "Your details", found ? "1 record came back" : "Not loaded", !found),
+    heading(1, "Your details", found ? "1 record came back" : STATUS[person.state], !found),
     found
       ? el("dl", {}, rows.map(([label, value]) => el("div", {}, el("dt", {}, label), el("dd", value ? {} : { class: "blank" }, value || "Not recorded"))))
-      : el("p", { class: "missing" }, "Your details could not be read. That is a problem with the request or the permission, not a blank record."),
-    el("p", { class: "small" }, "Need an interpreter? This app does not look that up. Pick Needs a change and write it down."),
-    question("Patient", "Are your details right?", ["Looks right", "Needs a change", "Not sure"], state, changed),
+      : el("p", { class: "missing" }, whyMissing(person.state, "details")),
+    tryAgain(person.state, () => again("Patient")),
+    el("p", { class: "small" }, `Need an interpreter? This app does not look that up. Pick ${found ? "Needs a change" : "Yes"} and write it down.`),
+    question("Patient", person, state, changed),
   );
 }
 
 function listSection(list, number, record, state, changed, again) {
-  const { type, title, words, empty, askFound, askEmpty, no } = list;
+  const { type, title, words, empty } = list;
   const { state: outcome, items, leftOut } = record.lists[type];
   const now = items.filter((item) => !isPast(item));
   const past = items.filter(isPast);
   const count = `${items.length} ${items.length === 1 ? "record" : "records"} came back`;
 
-  const status = { found: past.length ? `${count}, ${past.length} past` : count, none: "No records came back", blocked: "Not allowed to read", failed: "Did not load" };
-  const message = {
-    none: empty,
-    blocked: `The app does not have permission to read your ${words}, so it did not get them. There may be something on file.`,
-    failed: `Your ${words} did not load. There may be something on file.`,
-  }[outcome];
+  const status = outcome === "found" ? (past.length ? `${count}, ${past.length} past` : count) : STATUS[outcome];
+  const message = outcome === "none" ? empty : whyMissing(outcome, words);
 
   return el("section", { class: "part", id: `list-${type}` },
-    heading(number, title, status[outcome], outcome !== "found"),
+    heading(number, title, status, outcome !== "found"),
     message && el("p", { class: "missing" }, message),
-    outcome === "failed" && el("button", { type: "button", onclick: () => again(type) }, "Try again"),
+    tryAgain(outcome, () => again(type)),
     now.length > 0 && table(list, now, record),
     outcome === "found" && !now.length && el("p", {}, "Nothing current is on file."),
     past.length > 0 && el("details", {}, el("summary", {}, `Show ${past.length} past`), table(list, past, record)),
     leftOut > 0 && el("p", { class: "small" }, `${leftOut} left out, because the chart marks them as mistakes or they are not about you.`),
-    outcome === "found"
-      ? question(type, askFound, ["Looks right", "Needs a change", "Not sure"], state, changed)
-      : question(type, askEmpty, ["Yes", no, "Not sure"], state, changed),
+    question(type, record.lists[type], state, changed),
   );
 }
 
@@ -140,9 +149,9 @@ function table({ title, columns, rows }, items, record) {
 }
 
 // The patient's answer. It is saved in this tab and shown on the slip. It is never sent to the server.
-function question(type, text, options, state, changed) {
-  let answer = state.answers[type];
-  if (!options.includes(answer?.choice)) answer = undefined;
+function question(type, cameBack, state, changed) {
+  const { text, options } = questionFor(type, cameBack);
+  const answer = state.answers[type];
   const wantsNote = (choice) => choice === "Needs a change" || choice === "Yes";
 
   const note = el("input", { type: "text", maxlength: "120", value: answer?.note ?? "", autocomplete: "off",
@@ -155,7 +164,7 @@ function question(type, text, options, state, changed) {
       el("label", {},
         el("input", { type: "radio", name: `answer-${type}`, value: choice, checked: choice === answer?.choice,
           onchange: () => {
-            state.answers[type] = { choice, note: wantsNote(choice) ? note.value.trim() : "" };
+            state.answers[type] = { asked: text, choice, note: wantsNote(choice) ? note.value.trim() : "" };
             noteLabel.hidden = !wantsNote(choice);
             changed();
           } }),

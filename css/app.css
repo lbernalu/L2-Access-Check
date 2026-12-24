@@ -149,6 +149,7 @@ footer p { max-width: 78ch; margin: 0 0 8px; }
 .status { margin: 0; color: var(--soft); font-size: 15px; font-weight: 600; }
 .status.gap { padding: 4px 12px; border-radius: 999px; background: var(--amber-back); color: var(--amber); }
 .missing { max-width: 62ch; }
+.part > button + .small { margin-top: 14px; }
 
 .part dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 24px; margin: 0 0 14px; }
 .part dt { color: var(--soft); font-size: 15px; }

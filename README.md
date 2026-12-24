@@ -89,8 +89,8 @@ You can see this registration on the sandbox's own page: [open the launcher with
 |---|---|
 | Five more kinds of records, with every page of results | [js/records.js](js/records.js#L91-L107) |
 | Four separate outcomes for a list: found, empty, not allowed, did not load | [js/records.js](js/records.js#L85-L107) |
-| **Ask about these first**: gaps in the record, turned into questions for the visit | [js/records.js](js/records.js#L231-L265) |
-| The patient's answers, kept apart from the chart | [js/page.js](js/page.js#L143-L165) |
+| **Ask about these first**: gaps in the record, turned into questions for the visit | [js/records.js](js/records.js#L241-L277) |
+| The patient's answers, kept apart from the chart | [js/page.js](js/page.js#L152-L174) |
 | The front desk slip and its QR code | [js/slip.js](js/slip.js) |
 | The IPS file | [js/ips.js](js/ips.js) |
 | A view of the sign-in with the scopes that were granted | [js/signin.js](js/signin.js) |
@@ -137,8 +137,8 @@ flowchart LR
 | Ask for the patient | [js/records.js, line 74](js/records.js#L74-L83) |
 | Ask for a list and read every page of it | [js/records.js, line 91](js/records.js#L91-L107) |
 | Follow a medicine to its health problem | [js/records.js, line 176](js/records.js#L176-L182) |
-| Compare the lists and find the gaps | [js/records.js, line 231](js/records.js#L231-L265) |
-| Draw the page | [js/page.js, line 44](js/page.js#L44-L84) |
+| Compare the lists and find the gaps | [js/records.js, line 241](js/records.js#L241-L277) |
+| Draw the page | [js/page.js, line 44](js/page.js#L44-L90) |
 
 ---
 
@@ -213,7 +213,9 @@ sequenceDiagram
 | The request failed | "Did not load" and "There may be something on file." A **Try again** button sends the request again. |
 
 - The app never writes "no known allergies" on its own. If a clinician recorded that in the chart, it is shown as a record, in the clinic's words.
-- A blank field says "Not recorded".
+- The patient's own details follow the same rules. A name that did not load reads "not loaded", never "not on file".
+- When a list loads after **Try again**, the page asks a new question, and the answer to the old one leaves the slip.
+- A blank field says "Not recorded". If a medicine links to a health problem that did not load, the page says "A health problem not shown here".
 - An entry the chart marks as a mistake is left out, and the page says how many were left out.
 - What the patient types is always labelled "Patient says (not verified)".
 - The medicine list says "Ordered on", because an order does not prove that the patient takes it.
@@ -287,7 +289,7 @@ The app is for patients. The front desk slip is meant to take the place of the p
 | [index.html](index.html), [js/connect.js](js/connect.js) | Start page. Begins the sign-in. |
 | [app.html](app.html), [js/app.js](js/app.js) | Record page. Finishes the sign-in and asks for the records. |
 | [js/config.js](js/config.js) | The public SMART settings |
-| [js/records.js](js/records.js) | Requests, outcomes, reading a record, finding gaps |
+| [js/records.js](js/records.js) | Requests, outcomes, reading a record, finding gaps, choosing the questions |
 | [js/page.js](js/page.js), [css/app.css](css/app.css) | Draws the page |
 | [js/signin.js](js/signin.js) | The part named "How this app signed in" |
 | [js/slip.js](js/slip.js), [js/code.js](js/code.js) | The slip and its QR code |

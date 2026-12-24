@@ -1,7 +1,7 @@
 // Checks how the app reads records, using small made-up ones. No browser and no network.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LISTS, canRead, detailsOf, findGaps, isPast, loadList, loadPatient, nameOf, showDate } from "../js/records.js";
+import { LISTS, canRead, detailsOf, dropOldAnswers, findGaps, isPast, loadList, loadPatient, nameOf, questionFor, showDate, whoIs } from "../js/records.js";
 
 console.error = () => {}; // some tests break a request on purpose
 
@@ -46,7 +46,15 @@ test("a refused request (403) and a broken one (500) are never an empty list", a
   assert.equal((await loadList(client(httpError(403)), "AllergyIntolerance")).state, "blocked");
   assert.equal((await loadList(client(httpError(500)), "AllergyIntolerance")).state, "failed");
   assert.equal((await loadList(client(new Error("no connection")), "AllergyIntolerance")).state, "failed");
+});
+
+test("the patient's own details have the same separate outcomes", async () => {
+  const noScope = client({ resourceType: "Patient" }, "launch/patient patient/Condition.rs");
+  assert.equal((await loadPatient(noScope)).state, "blocked");
+  assert.equal(noScope.asked.length, 0);
+  assert.equal((await loadPatient(client(httpError(403)))).state, "blocked");
   assert.equal((await loadPatient(client(httpError(500)))).state, "failed");
+  assert.equal((await loadPatient(client({ resourceType: "Patient" }))).state, "found");
 });
 
 test("401 means the sign-in is over", async () => {
@@ -93,6 +101,18 @@ test("the three empty outcomes read differently", () => {
   assert.equal(new Set(texts).size, 3);
 });
 
+test("details that did not come back are never called missing from the chart", () => {
+  const gap = (state) => findGaps({ person: { state }, lists: listsWith() }).find(({ type }) => type === "Patient");
+  assert.match(gap("failed").text, /did not load.*Try again/);
+  assert.match(gap("blocked").text, /not allowed/);
+  assert.doesNotMatch(gap("blocked").text, /Try again/);
+  for (const state of ["failed", "blocked"]) {
+    assert.doesNotMatch(gap(state).text + gap(state).slip, /not on file/i);
+    assert.deepEqual(whoIs({ state }), { name: "Name not loaded", born: "(not loaded)" });
+  }
+  assert.deepEqual(whoIs({ state: "found", patient: {} }), { name: "Name not on file", born: "(not on file)" });
+});
+
 test("a \"no known allergies\" entry that a clinician wrote is a record, not a gap", () => {
   const wrote = allergy({ code: { coding: [{ code: "716186003", display: "No known allergy" }] } });
   assert.equal(gapFor("AllergyIntolerance", { AllergyIntolerance: found(wrote) }), undefined);
@@ -111,6 +131,32 @@ test("the slip does not hint at a list the patient left off", () => {
 test("allergies without a reaction are counted, and allergies come first", () => {
   const gaps = findGaps({ person, lists: listsWith({ AllergyIntolerance: found(allergy(), allergy({ reaction: [{ manifestation: [{ text: "Hives" }] }] })) }) });
   assert.equal(gaps[0].slip, "reaction not recorded for 1 of 2 on file");
+});
+
+// ---------------------------------------------------------------- asking the patient
+
+const PARTS = ["Patient", ...LISTS.map(({ type }) => type)];
+
+test("the page asks something else when there is nothing to look at", () => {
+  for (const type of PARTS) {
+    const withRecords = questionFor(type, { state: "found" }).text;
+    for (const state of ["none", "blocked", "failed"]) assert.notEqual(questionFor(type, { state }).text, withRecords, type);
+  }
+});
+
+test("when a list loads after all, only the answers to the old questions go", () => {
+  const record = { person: { state: "failed" }, lists: listsWith({ AllergyIntolerance: { state: "failed", items: [] }, Condition: { state: "failed", items: [] } }) };
+  const answer = (type, choice) => [type, { asked: questionFor(type, type === "Patient" ? record.person : record.lists[type]).text, choice, note: "" }];
+  const answers = Object.fromEntries([answer("Patient", "Yes"), answer("Coverage", "Yes"), answer("AllergyIntolerance", "Yes"), answer("Condition", "Not sure")]);
+
+  dropOldAnswers(answers, record);
+  assert.equal(Object.keys(answers).length, 4, "nothing has changed yet, so every answer stays");
+
+  record.person = person;
+  record.lists.AllergyIntolerance = found(allergy());
+  record.lists.Condition = found({ resourceType: "Condition" }); // "Not sure" is a choice in both questions. It still goes.
+  dropOldAnswers(answers, record);
+  assert.deepEqual(Object.keys(answers), ["Coverage"]);
 });
 
 // ---------------------------------------------------------------- reading one record

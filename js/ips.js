@@ -1,6 +1,6 @@
 // Builds an International Patient Summary (IPS), HL7's standard document for a short health summary.
 // https://hl7.org/fhir/uv/ips/STU2.0.1/
-import { LISTS, isPast } from "./records.js";
+import { LISTS, NOT_SHOWN, isPast } from "./records.js";
 
 // The IPS sections this app can fill, with their LOINC codes. IPS always requires the first three.
 // IPS has no insurance section, so insurance stays on the slip only.
@@ -17,6 +17,7 @@ const WHY_EMPTY = {
   none: ["unavailable", "Unavailable", "The server returned no records for this list. This is not a statement that there are none."],
   blocked: ["unavailable", "Unavailable", "The app was not allowed to read this list."],
   failed: ["unavailable", "Unavailable", "This list did not load."],
+  past: ["unavailable", "Unavailable", "No current health problems are on file. Past problems are listed below. This is not a statement that there are none."],
   off: ["withheld", "Information Withheld", "The patient left this list off."],
 };
 
@@ -24,6 +25,9 @@ export function buildIps({ record, says, share, id = () => crypto.randomUUID() }
   const base = record.client.state.serverUrl.replace(/\/$/, "");
   const urlOf = (resource) => `${base}/${resource.resourceType}/${resource.id}`;
   const now = record.loadedAt.toISOString();
+  // Links to the health problems that will be in this file, in both ways a server can write them.
+  const problems = share.Condition === false ? [] : record.lists.Condition.items;
+  const inFile = new Set(problems.flatMap((problem) => [`Condition/${problem.id}`, urlOf(problem)]));
   const entries = [];
   const sections = [];
 
@@ -37,9 +41,9 @@ export function buildIps({ record, says, share, id = () => crypto.randomUUID() }
     if (items.length) {
       section.text = narrative(rowsAsText(type, items, record.lists.Condition.items, share));
       section.entry = items.map((item) => ({ reference: urlOf(item) }));
-      entries.push(...items.map((item) => ({ fullUrl: urlOf(item), resource: copy(item, share) })));
+      entries.push(...items.map((item) => ({ fullUrl: urlOf(item), resource: copy(item, share, inFile) })));
     } else {
-      const [reason, name, words] = WHY_EMPTY[state === "found" ? "none" : state];
+      const [reason, name, words] = WHY_EMPTY[state === "found" ? "past" : state];
       section.text = narrative([words]);
       section.emptyReason = { coding: [{ system: "http://terminology.hl7.org/CodeSystem/list-empty-reason", code: reason, display: name }], text: words };
     }
@@ -55,7 +59,7 @@ export function buildIps({ record, says, share, id = () => crypto.randomUUID() }
     });
   }
 
-  const patient = copy(record.person.patient, share);
+  const patient = copy(record.person.patient, share, inFile);
   const app = { resourceType: "Device", id: id(), deviceName: [{ name: "L2 Access Check", type: "user-friendly-name" }] };
   const document = {
     resourceType: "Composition",
@@ -88,12 +92,17 @@ export function buildIps({ record, says, share, id = () => crypto.randomUUID() }
 }
 
 // The record as the server sent it, minus links to things that are not in the file (visits, staff, places).
-// If the patient left health problems off, the reason for a medicine goes too, because it names one.
-function copy(resource, share) {
-  const { meta, text, encounter, requester, recorder, asserter, performer, location, ...rest } = resource;
-  if (share.Condition !== false) return rest;
-  const { reasonReference, reasonCode, ...noReason } = rest;
-  return noReason;
+// A medicine links to the health problem it was ordered for. The link stays only when that problem is in the file.
+// If the list was blocked or did not load, the words stay, without the link.
+// If the patient left health problems off, the words go too.
+function copy(resource, share, inFile) {
+  const { meta, text, encounter, requester, recorder, asserter, performer, location, reasonReference, reasonCode, ...rest } = resource;
+  if (share.Condition === false) return rest;
+  if (reasonCode) rest.reasonCode = reasonCode;
+  if (reasonReference) {
+    rest.reasonReference = reasonReference.map((link) => (inFile.has(link.reference) ? link : { display: link.display ?? NOT_SHOWN }));
+  }
+  return rest;
 }
 
 // The same columns as the page, one line of plain words per record.
