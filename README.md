@@ -19,7 +19,7 @@ This is a working prototype. It's a student project for the HL7 FHIR App Builder
 - **Launch mode:** Standalone launch, patient. Start from my app. Don't start from the launcher page.
 - **Settings to enter:** None. My public settings are already in [js/config.js](js/config.js).
 - **Password:** The sandbox fills one in. Leave it as it is.
-- **Browser:** Chrome or Edge. The app was tested in Chromium, the engine both of them use. It wasn't tested in Safari or Firefox.
+- **Browser:** Chrome, Edge or Firefox. These steps were followed in Chromium (the engine in Chrome and Edge), in Firefox, and in WebKitGTK, which has the same engine as Safari. Safari itself wasn't tested.
 
 **The steps**
 
@@ -71,7 +71,7 @@ These steps were followed from beginning to end on December 24, 2026, on the liv
 - Bring one slip: on the screen, on paper or as a QR code. You can leave any list off.
 - Save your record as an International Patient Summary (IPS) file.
 
-**What I added to the starter app.** I started from the browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js). One page signs you in. The other one asks for the patient and prints the raw answer in the browser console. I kept those two steps and added:
+**What I added to the starter app.** My starter app was the browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js). One page signs you in. The other one asks for the patient and prints the raw answer in the browser console. I kept those two steps and added:
 
 - Five more kinds of records ([js/records.js, line 4](js/records.js#L4-L58)).
 - Four outcomes for each list: found, empty, not allowed, did not load ([js/records.js, line 85](js/records.js#L85-L107)).
@@ -96,7 +96,7 @@ My app connects to the SMART Health IT sandbox (FHIR R4). After the sign-in it s
 | `Condition?patient={id}` | Health problem, status, since when |
 | `Immunization?patient={id}` | Vaccine, number of doses, latest date |
 
-For the patient I only ask for five fields: `_elements=name,birthDate,telecom,address,communication`. The full record also has Social Security, license and passport numbers. The slip doesn't need them, so my app never gets them.
+For the patient I only ask for five fields: `_elements=name,birthDate,telecom,address,communication`. The full test record also has made-up Social Security, license and passport numbers. The slip doesn't need them, so my app never gets them.
 
 **How the resources relate**
 
@@ -199,6 +199,7 @@ If the `state` value doesn't match, the sign-in didn't start in this tab, and th
 
 - There's no secret to leak. A browser app can't hide one, so mine is registered as a public app. PKCE protects the sign-in.
 - The access token is never in the code, never in this repository and never on the screen. The page only says "Received. Hidden." So it's not in my video either.
+- After you approve, the address bar shows the one-time code for a moment. That's not the token. The library takes the code out of the address and trades it right away. It's useless without the PKCE verifier. With a wrong one, the sandbox refused.
 - The library keeps the token in the tab's session storage. Sign out clears it. Closing the tab clears it too.
 - The sandbox's sign-in page handles the password. My app never sees it.
 - The pages can only load files from this site and only send requests to the sandbox (content security policy, [app.html, line 7](app.html#L7-L8)).
@@ -211,7 +212,7 @@ If the `state` value doesn't match, the sign-in didn't start in this tab, and th
 - It only does standalone launch.
 - It can't change the clinic's record.
 - Sign out clears the tab, but this sandbox has no way to cancel a token early. The token ends by itself after one hour.
-- It was tested in Chromium at phone and desktop sizes. It wasn't tested on a physical iPhone, in Safari or Firefox, or with a front desk scanner.
+- It was tested in Chromium at phone and desktop sizes, and in Firefox and WebKitGTK in a wide and a narrow window. It wasn't tested in Safari itself, on a real phone, or with a front desk scanner.
 
 **AI tools.** I used Claude Code, an AI coding tool, to help write the code, the tests and this README. It also ran the screen in my demo video.
 
