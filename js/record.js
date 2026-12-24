@@ -3,17 +3,18 @@
 //
 // The notes are in the address, after the #. A browser never sends that part to a server.
 // Each line is one card: what to show | what to press | what to say
-//   # Sign-in                             a new part
-//   app | | This is my app.               shows the app
-//   app #connect | Press Connect | ...    shows the app and circles that button
-//   js/config.js 16-24 | | ...            shows this file and marks these lines
+//   # Sign-in                                   a new part
+//   index.html | | This is my app.              shows this page of the app
+//   index.html #connect | Press Connect | ...   and circles that button
+//   js/config.js 16-24 | | ...                  shows this file and marks these lines
+//   - | Press Login | ...                       stays where it is
 import { SMART } from "./config.js";
 import { el } from "./el.js";
 
 const EXAMPLE = `# The app
-app #connect | Press Connect | Say what the app is for.
-app | Press Login, then Approve | Say what the sandbox asks.
-app .gaps | | Say what the app found.
+index.html #connect | Press Connect | Say what the app is for.
+- | Press Login, then Approve | Say what the sandbox asks.
+app.html .gaps | | Say what the app found.
 # The code
 js/connect.js 13 | | Say what this line does.`;
 
@@ -56,8 +57,8 @@ function start() {
     return;
   }
 
-  const first = { part: "Before you start", show: "app", press: "Don't read this one out loud", say: `${cards.length} cards are ready. Turn on the screen recording with the microphone. Then press Next and start reading.` };
-  const last = { part: "The end", show: "app", press: "Don't read this one out loud", say: "That was the last card. Stop the recording." };
+  const first = { part: "Before you start", show: "-", press: "Don't read this one out loud", say: `${cards.length} cards are ready. Turn on the screen recording with the microphone. Then press Next and start reading.` };
+  const last = { part: "The end", show: "-", press: "Don't read this one out loud", say: "That was the last card. Stop the recording." };
   cards = [first, ...cards, last];
   const parts = [...new Set(cards.map((card) => card.part))];
   $("#part").replaceChildren(...parts.map((part) => el("option", {}, part)));
@@ -84,11 +85,13 @@ function showCard(number) {
     if ($("#words").scrollHeight <= $("#words").clientHeight) break;
   }
 
-  const [place, target] = card.show.split(/\s+(.*)/); // "app #connect" becomes "app" and "#connect"
-  $("#code").hidden = place === "app";
-  circled = place === "app" ? target : "";
+  const [file, target] = card.show.split(/\s+(.*)/); // "index.html #connect" becomes "index.html" and "#connect"
+  const isCode = file.endsWith(".js");
+  $("#code").hidden = !isCode;
+  circled = isCode ? "" : target;
   scrolled = false;
-  if (place !== "app") showCode(card, place, target);
+  if (isCode) showCode(card, file, target);
+  else if (file !== "-") showPage(file);
 }
 
 // ---------------------------------------------------------------- the code
@@ -115,10 +118,17 @@ async function showCode(card, file, lines) {
 
 // ---------------------------------------------------------------- the app
 
+// Opens this page of the app, if it isn't open already.
+function showPage(file) {
+  const page = $("#app").contentDocument; // null while the sandbox is in the frame, because that is another site
+  if (!page && file === "app.html") return; // the sign-in is still going on
+  if (!page?.location.pathname.endsWith("/" + file)) $("#app").contentWindow.location.replace(file);
+}
+
 // Runs before every picture the browser draws. It keeps the address line right and the red circle in its place,
 // also while the record loads and while the page scrolls.
 function follow() {
-  const page = $("#app").contentDocument; // null while the sandbox is in the frame, because that is another site
+  const page = $("#app").contentDocument;
   if ($("#code").hidden) $("#where").textContent = page ? page.location.host + page.location.pathname : SANDBOX;
 
   const boxes = [];
@@ -184,7 +194,7 @@ async function write(words) {
 // ---------------------------------------------------------------- the buttons and the clock
 
 $("#next").addEventListener("click", () => {
-  if (now === 0) startedAt = Date.now();
+  if (now === 0 || !startedAt) startedAt = Date.now();
   showCard(now + 1);
 });
 $("#back").addEventListener("click", () => showCard(now - 1));
