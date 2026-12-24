@@ -249,7 +249,7 @@ sequenceDiagram
 - Sign out clears the tab, but the sandbox has no way to cancel a token early. The token ends on its own after one hour.
 - It was tested in Chromium at phone and desktop sizes. It has not been tested on a physical iPhone, in Safari or Firefox, or with a front desk scanner.
 
-**Use of AI.** AI coding tools (Claude Code) helped write the code, the tests and this README.
+**Use of AI.** AI coding tools (Claude Code) helped write the code, the tests and this README, and ran the screen in the demo video.
 
 ---
 
