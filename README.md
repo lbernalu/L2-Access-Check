@@ -71,7 +71,7 @@ Last tested from the first step to the last on December 25, 2026, on the live ap
 - Bring one slip, on your screen, on paper or as a QR code. You can leave any list off.
 - Save your record as an International Patient Summary (IPS) file.
 
-**What's different from the starter app.** The course has a starter app, [Smart-App](https://github.com/samoanGuy7/Smart-App). It signs a patient in, lists what's on file, and makes an International Patient Summary and a SMART Health Link. My code is separate. It started from the two-page browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js).
+**What's different from the starter app.** HL7's Break the Code course has a starter app, [Smart-App](https://github.com/samoanGuy7/Smart-App). It signs a patient in, lists what's on file, and makes an International Patient Summary and a SMART Health Link. My code is separate. It started from the two-page browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js).
 
 | | The starter app | My app |
 |---|---|---|
@@ -80,7 +80,7 @@ Last tested from the first step to the last on December 25, 2026, on the live ap
 | The patient's own answers | Not in it | One question in each part, kept apart from the chart ([js/page.js, line 205](js/page.js#L205-L231)) |
 | Insurance | Not in it | One of the five lists ([js/records.js, line 4](js/records.js#L4-L58)) |
 | For the front desk | A code that opens the full summary, kept on a public demo server | One slip on the screen, on paper or as a QR code. It doesn't go to a server ([js/slip.js](js/slip.js)) |
-| International Patient Summary | It's what the code opens | A file you save, with your answers in their own section ([js/ips.js](js/ips.js)) |
+| IPS file | It's what the code opens | A file you save, with your answers in their own section ([js/ips.js](js/ips.js)) |
 | How it signed in | Not in it | A part that shows the settings and which scopes it got ([js/signin.js](js/signin.js)) |
 | Lab results | Yes | No |
 | SMART Health Link | Yes | Planned |
