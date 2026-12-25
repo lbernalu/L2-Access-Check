@@ -6,7 +6,7 @@
   display: grid; grid-template-rows: minmax(0, 59fr) minmax(0, 41fr); overflow: hidden; background: var(--paper);
 }
 #stage { position: relative; overflow: hidden; overflow: clip; border: solid #e0301e; border-width: 4px 0; background: var(--paper); }
-#where { margin: 0; padding: 0 12px; overflow: hidden; background: #1d1d1b; color: #fff; font-size: 13px; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
+#where { position: relative; z-index: 3; margin: 0; padding: 0 12px; overflow: hidden; background: #1d1d1b; color: #fff; font-size: 13px; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the app, a little smaller, so more of it fits */
 #app { position: absolute; left: 0; top: 24px; width: calc(100% / .72); height: calc((100% - 24px) / .72); border: 0; transform: scale(.72); transform-origin: 0 0; }
