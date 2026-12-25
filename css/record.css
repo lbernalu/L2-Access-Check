@@ -1,6 +1,7 @@
 /* The page for recording a demo: the app on top, my notes below.
    The two red lines show where to cut the video. Only what is between them stays. */
 
+html { overscroll-behavior: none; } /* so pulling down doesn't reload the page */
 .recording {
   position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh;
   display: grid; grid-template-rows: minmax(0, 59fr) minmax(0, 41fr); overflow: hidden; background: var(--paper);

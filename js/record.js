@@ -191,9 +191,27 @@ async function write(words) {
   $("#write").disabled = false;
 }
 
+// ---------------------------------------------------------------- on an iPhone
+
+// Safari zooms in when I tap a box with small text, like the patient list in the sandbox.
+// That would move the picture in the middle of a recording. Two fingers can still zoom.
+if (navigator.userAgent.includes("iPhone")) $("meta[name=viewport]").content += ", maximum-scale=1";
+
+// Keeps the screen on while I read a long card.
+let awake;
+async function stayAwake() {
+  if (awake && !awake.released) return;
+  try {
+    awake = await navigator.wakeLock.request("screen");
+  } catch {
+    // This browser can't do it. The recording works without it too.
+  }
+}
+
 // ---------------------------------------------------------------- the buttons and the clock
 
 $("#next").addEventListener("click", () => {
+  stayAwake();
   if (now === 0 || !startedAt) startedAt = Date.now();
   showCard(now + 1);
 });
