@@ -71,19 +71,15 @@ Last tested from the first step to the last on December 25, 2026, on the live ap
 - Bring one slip, on your screen, on paper or as a QR code. You can leave any list off.
 - Save your record as an International Patient Summary (IPS) file.
 
-**What's different from the starter app.** HL7's Break the Code course has a starter app, [Smart-App](https://github.com/samoanGuy7/Smart-App). It signs a patient in, lists what's on file, and makes an International Patient Summary and a SMART Health Link. My code is separate. It started from the two-page browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js).
+**What's different from the starter app.** My starter app was the browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js). It has two pages. One signs you in. The other one asks for the patient and prints the raw answer in the browser console. My app keeps those two steps and adds:
 
-| | The starter app | My app |
-|---|---|---|
-| When nothing comes back | "None recorded" | Four different answers: found, empty, not allowed, did not load ([js/records.js, line 85](js/records.js#L85-L107)) |
-| What to ask about | Not in it | **Ask about these first** turns what's missing into questions for the visit ([js/records.js, line 329](js/records.js#L329-L344)) |
-| The patient's own answers | Not in it | One question in each part, kept apart from the chart ([js/page.js, line 205](js/page.js#L205-L231)) |
-| Insurance | Not in it | One of the five lists ([js/records.js, line 4](js/records.js#L4-L58)) |
-| For the front desk | A code that opens the full summary, kept on a public demo server | One slip on the screen, on paper or as a QR code. It doesn't go to a server ([js/slip.js](js/slip.js)) |
-| IPS file | It's what the code opens | A file you save, with your answers in their own section ([js/ips.js](js/ips.js)) |
-| How it signed in | Not in it | A part that shows the settings and which scopes it got ([js/signin.js](js/signin.js)) |
-| Lab results | Yes | No |
-| SMART Health Link | Yes | Planned |
+- Five more kinds of records ([js/records.js, line 4](js/records.js#L4-L58)).
+- Four outcomes for each list: found, empty, not allowed, did not load ([js/records.js, line 85](js/records.js#L85-L107)).
+- **Ask about these first**. It turns what's missing into questions for the visit ([js/records.js, line 329](js/records.js#L329-L344)).
+- The patient's own answers, kept apart from the chart ([js/page.js, line 205](js/page.js#L205-L231)).
+- The front desk slip and its QR code ([js/slip.js](js/slip.js)).
+- The IPS file ([js/ips.js](js/ips.js)).
+- A part that shows how the app signed in and which scopes it got ([js/signin.js](js/signin.js)).
 
 ---
 
@@ -245,7 +241,7 @@ My app is for patients. The front desk slip is meant to replace the paper form y
 
 **What's planned**
 
-- A SMART Health Link, the kind of code CMS describes in its guide. The code would open the IPS file, and the patient could turn it off later. That needs a server that holds the file. The starter app uses a public demo server for it. My app doesn't send your record to any other server, so I left this out for now.
+- A SMART Health Link, the kind of code CMS describes in its guide. The code would open the IPS file, and the patient could turn it off later. That needs a server that holds the file. My app doesn't send your record to any other server, so I left this out for now.
 - Loading the IPS file into a clinic's system. Today the front desk reads the slip and types what it needs.
 
 **Be careful with the code.** It has no password, so anyone who scans it can read it. The page says so. That's okay for made-up patients. For real patients it would have to be a SMART Health Link with an expiry date.
