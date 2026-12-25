@@ -1,19 +1,21 @@
-/* The page for recording a demo: the app on top, my notes below.
-   The two red lines show where to cut the video. Only what is between them stays. */
+/* The page for recording a demo. On a phone the app is on top and my notes are below it.
+   On a computer they are next to each other. The red lines show where to cut the video. Only what is inside them stays. */
 
 html { overscroll-behavior: none; } /* so pulling down doesn't reload the page */
 .recording {
+  --zoom: .72; /* the app is a little smaller, so more of it fits. On a computer record.js works it out */
+  --bar: 24px; /* the address line */
   position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh;
   display: grid; grid-template-rows: minmax(0, 59fr) minmax(0, 41fr); overflow: hidden; background: var(--paper);
 }
 #stage { position: relative; overflow: hidden; overflow: clip; border: solid #e0301e; border-width: 4px 0; background: var(--paper); }
-#where { position: relative; z-index: 3; margin: 0; padding: 0 12px; overflow: hidden; background: #1d1d1b; color: #fff; font-size: 13px; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
+#where { position: relative; z-index: 3; margin: 0; padding: 0 12px; overflow: hidden; background: #1d1d1b; color: #fff; font-size: 13px; line-height: var(--bar); text-overflow: ellipsis; white-space: nowrap; }
 
-/* the app, a little smaller, so more of it fits */
-#app { position: absolute; left: 0; top: 24px; width: calc(100% / .72); height: calc((100% - 24px) / .72); border: 0; transform: scale(.72); transform-origin: 0 0; }
+/* the app */
+#app { position: absolute; left: 0; top: var(--bar); width: calc(100% / var(--zoom)); height: calc((100% - var(--bar)) / var(--zoom)); border: 0; transform: scale(var(--zoom)); transform-origin: 0 0; }
 
 /* the code */
-#code { position: absolute; inset: 24px 0 0; margin: 0; padding: 8px 8px 8px 0; overflow: auto; background: var(--paper); font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace; list-style: none; white-space: pre-wrap; overflow-wrap: anywhere; counter-reset: line; }
+#code { position: absolute; inset: var(--bar) 0 0; margin: 0; padding: 8px 8px 8px 0; overflow: auto; background: var(--paper); font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace; list-style: none; white-space: pre-wrap; overflow-wrap: anywhere; counter-reset: line; }
 #code li { position: relative; padding-left: 40px; counter-increment: line; }
 #code li::before { content: counter(line); position: absolute; left: 0; width: 28px; color: var(--soft); text-align: right; }
 #code span { color: var(--soft); }
@@ -42,13 +44,13 @@ html { overscroll-behavior: none; } /* so pulling down doesn't reload the page *
 #setup h1 { font-size: 22px; }
 #text { flex: 1; min-height: 0; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 16px/1.4 ui-monospace, Menlo, Consolas, monospace; }
 
-/* on a computer the notes sit next to the app */
+/* on a computer my notes are next to the app, with a red frame around the part for the video */
 @media (min-width: 800px) {
-  .recording { grid-template: minmax(0, 1fr) / minmax(0, 7fr) minmax(300px, 3fr); }
-  #stage { border-width: 0 4px 0 0; }
+  .recording { --bar: max(24px, 1.7vw); grid-template: minmax(0, 1fr) / minmax(0, 7fr) minmax(300px, 3fr); }
+  #stage { border-width: 4px; }
   #setup { grid-area: 1 / 2; }
-  #app { width: 100%; height: calc(100% - 24px); transform: none; }
-  #code { font-size: 15px; }
-  #code li { padding-left: 60px; }
-  #code li::before { width: 44px; }
+  #where { font-size: max(13px, .95vw); }
+  #code { font-size: max(14px, 1.2vw); }
+  #code li { padding-left: 3.4em; }
+  #code li::before { width: 2.4em; }
 }

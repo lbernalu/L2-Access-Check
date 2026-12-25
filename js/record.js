@@ -1,5 +1,5 @@
-// A page for recording a demo on a phone. It is not part of the app.
-// The app or its code is on top, and that half goes in the video. My notes are below it, one card at a time.
+// A page for recording a demo, on a phone or on a computer. It is not part of the app.
+// The app or its code is in the red frame, and that part goes in the video. My notes are outside of it, one card at a time.
 //
 // The notes are in the address, after the #. A browser never sends that part to a server.
 // Each line is one card: what to show | what to press | what to say
@@ -155,10 +155,18 @@ function circle(view, boxes) {
   style.height = (bottom - top) * zoom() + 16 + "px";
 }
 
-// The app is drawn a little smaller than it is. This says how much.
+// The app is drawn smaller or bigger than it is. This says how much.
 function zoom() {
   return $("#app").getBoundingClientRect().width / $("#app").offsetWidth;
 }
+
+// On a computer the app is always 1000 pixels wide, and this makes it as big as the red frame.
+// So it looks the same on every screen. On a phone the size is in record.css.
+function fit() {
+  const size = innerWidth >= 800 ? $("#stage").clientWidth / 1000 : "";
+  $("#stage").style.setProperty("--zoom", size);
+}
+window.addEventListener("resize", fit);
 
 $("#app").addEventListener("load", () => {
   const page = $("#app").contentDocument;
@@ -229,5 +237,6 @@ setInterval(() => {
   $("#clock").textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }, 500);
 
+fit();
 start();
 follow();
