@@ -6,7 +6,7 @@ I made this app for the patient. You sign in before the visit and see what's on 
 
 **Open the app: https://lbernalu.github.io/L2-Access-Check/**
 
-This is a working prototype. It's my student project for the HL7 FHIR App Builder Credential, Fall 2026, and it's only for learning. Every patient in it is made up (synthetic data), so please don't enter real health information.
+This is a working prototype. It's my student project for the HL7® FHIR® App Builder Credential, Fall 2026, and it's only for learning. Every patient in it is made up (synthetic data), so please don't enter real health information.
 
 ![The record page after signing in as Mr. Bill Reinger. A box named Ask about these first says that no current allergy is on file but the medicines include an epinephrine auto-injector. The front desk slip with its QR code is on the right.](img/record.webp)
 
@@ -45,7 +45,7 @@ The patient's name and birth date are at the top. Under that there's a box named
 | Health problems | 5 (4 past) | 5 (2 past) |
 | Vaccines | 7 | 10 |
 
-Last tested from the first step to the last on December 24, 2026, on the live app. Anyone can change the data in this sandbox, so your numbers can be a little different.
+Last tested from the first step to the last on December 25, 2026, on the live app. Anyone can change the data in this sandbox, so your numbers can be a little different.
 
 **If something goes wrong**
 
@@ -71,15 +71,19 @@ Last tested from the first step to the last on December 24, 2026, on the live ap
 - Bring one slip, on your screen, on paper or as a QR code. You can leave any list off.
 - Save your record as an International Patient Summary (IPS) file.
 
-**What I added to the starter app.** My starter app was the browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js). It has two pages. One signs you in. The other one asks for the patient and prints the raw answer in the browser console. I kept those two steps and added:
+**What's different from the starter app.** The course has a starter app, [Smart-App](https://github.com/samoanGuy7/Smart-App). It signs a patient in, lists what's on file, and makes an International Patient Summary and a SMART Health Link. My code is separate. It started from the two-page browser example in the [fhirclient docs](https://github.com/smart-on-fhir/client-js).
 
-- Five more kinds of records ([js/records.js, line 4](js/records.js#L4-L58)).
-- Four outcomes for each list: found, empty, not allowed, did not load ([js/records.js, line 85](js/records.js#L85-L107)).
-- **Ask about these first**. It turns what's missing into questions for the visit ([js/records.js, line 329](js/records.js#L329-L344)).
-- The patient's own answers, kept apart from the chart ([js/page.js, line 205](js/page.js#L205-L231)).
-- The front desk slip and its QR code ([js/slip.js](js/slip.js)).
-- The IPS file ([js/ips.js](js/ips.js)).
-- A part that shows how the app signed in and which scopes it got ([js/signin.js](js/signin.js)).
+| | The starter app | My app |
+|---|---|---|
+| When nothing comes back | "None recorded" | Four different answers: found, empty, not allowed, did not load ([js/records.js, line 85](js/records.js#L85-L107)) |
+| What to ask about | Not in it | **Ask about these first** turns what's missing into questions for the visit ([js/records.js, line 329](js/records.js#L329-L344)) |
+| The patient's own answers | Not in it | One question in each part, kept apart from the chart ([js/page.js, line 205](js/page.js#L205-L231)) |
+| Insurance | Not in it | One of the five lists ([js/records.js, line 4](js/records.js#L4-L58)) |
+| For the front desk | A code that opens the full summary, kept on a public demo server | One slip on the screen, on paper or as a QR code. It doesn't go to a server ([js/slip.js](js/slip.js)) |
+| International Patient Summary | It's what the code opens | A file you save, with your answers in their own section ([js/ips.js](js/ips.js)) |
+| How it signed in | Not in it | A part that shows the settings and which scopes it got ([js/signin.js](js/signin.js)) |
+| Lab results | Yes | No |
+| SMART Health Link | Yes | Planned |
 
 ---
 
@@ -241,7 +245,7 @@ My app is for patients. The front desk slip is meant to replace the paper form y
 
 **What's planned**
 
-- A SMART Health Link, so the code opens the IPS file and can be turned off later. That needs a server, and my app doesn't have one.
+- A SMART Health Link, the kind of code CMS describes in its guide. The code would open the IPS file, and the patient could turn it off later. That needs a server that holds the file. The starter app uses a public demo server for it. My app doesn't send your record to any other server, so I left this out for now.
 - Loading the IPS file into a clinic's system. Today the front desk reads the slip and types what it needs.
 
 **Be careful with the code.** It has no password, so anyone who scans it can read it. The page says so. That's okay for made-up patients. For real patients it would have to be a SMART Health Link with an expiry date.
@@ -271,4 +275,4 @@ There's no build step and no server of my own. GitHub Pages serves these files a
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The file was renamed from `qrcode.mjs` to `qrcode.js`. Nothing else was changed.
 - [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), the font, SIL Open Font License 1.1. It was made for readers with low vision.
 
-HL7 and FHIR are registered trademarks of Health Level Seven International. Their use does not mean HL7 endorses this app. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+HL7® and FHIR® are the registered trademarks of Health Level Seven International and their use does not constitute endorsement by HL7. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
