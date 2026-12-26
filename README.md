@@ -6,7 +6,7 @@ I made this app for the patient. You sign in before the visit and see what's on 
 
 **Open the app: https://lbernalu.github.io/L2-Access-Check/**
 
-This is a working prototype. It's my student project for the HL7® FHIR® App Builder Credential, Fall 2026, and it's only for learning. Every patient in it is made up (synthetic data), so please don't enter real health information.
+This is a working prototype for the HL7® FHIR® App Builder Credential, Fall 2026. It's one part of my student project, L2, and it's only for learning. Every patient in it is made up (synthetic data), so please don't enter real health information.
 
 ![The record page after signing in as Mr. Bill Reinger. A box named Ask about these first says that no current allergy is on file but the medicines include an epinephrine auto-injector. The front desk slip with its QR code is on the right.](img/record.webp)
 
@@ -45,7 +45,7 @@ The patient's name and birth date are at the top. Under that there's a box named
 | Health problems | 5 (4 past) | 5 (2 past) |
 | Vaccines | 7 | 10 |
 
-Last tested from the first step to the last on December 25, 2026, on the live app. Anyone can change the data in this sandbox, so your numbers can be a little different.
+Last tested from the first step to the last on December 26, 2026, on the live app. Anyone can change the data in this sandbox, so your numbers can be a little different.
 
 **If something goes wrong**
 
@@ -58,6 +58,8 @@ Last tested from the first step to the last on December 25, 2026, on the live ap
 ## Requirement 1: Working app and clear purpose
 
 **Who it's for.** A patient with a visit coming up. The front desk reads it too, because they get the slip.
+
+**What L2 is.** L2 is my student project, a made-up clinic. I use it to practice fixing access problems without real patient data. This app is one part of it.
 
 **Why it exists.** I work in patient access. That's the scheduling and registration side of healthcare. I also study health informatics. So I picked a front desk problem. CMS is working on the same one. Its guide says the goal is to "end the redundant paperwork patients fill out at every visit" ([CMS guide](https://www.cms.gov/initiatives/health-technology-ecosystem/overview/health-tech-ecosystem-categories/provider-kill-clipboard-guide)).
 
