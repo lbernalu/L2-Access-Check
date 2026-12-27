@@ -63,6 +63,8 @@ Last tested from the first step to the last on December 26, 2026, on the live ap
 
 **Why it exists.** I work in patient access. That's the scheduling and registration side of healthcare. I also study health informatics. So I picked a front desk problem. CMS is working on the same one. Its guide says the goal is to "end the redundant paperwork patients fill out at every visit" ([CMS guide](https://www.cms.gov/initiatives/health-technology-ecosystem/overview/health-tech-ecosystem-categories/provider-kill-clipboard-guide)).
 
+I want L2 to become a professional learning environment. I want to understand what I'm building and become a better healthcare informatics professional through this process.
+
 **The problem.** You keep answering the same questions, often on paper, even when the answers are already in your record. And if something's missing, you might find out when you're already standing at the desk.
 
 **What you can do with it**
