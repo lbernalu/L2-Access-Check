@@ -19,7 +19,7 @@ This is a working prototype for the HL7® FHIR® App Builder Credential, Fall 20
 - **Launch mode:** Standalone launch, patient. Start from my app, not from the launcher page.
 - **Settings to enter:** None. My public settings are already in [js/config.js](js/config.js).
 - **Password:** The sandbox fills one in. Leave it as it is.
-- **Browser:** Chrome, Edge or Firefox. The steps work in Chromium (the engine in Chrome and Edge), in Firefox, and in WebKitGTK, which has the same engine as Safari. Safari itself wasn't tested.
+- **Browser:** Safari, Chrome, Edge or Firefox. I did these steps in Safari on my iPhone. They also work in Chromium (the engine in Chrome and Edge), in Firefox, and in WebKitGTK, which has the same engine as Safari.
 
 **The steps**
 
@@ -45,7 +45,7 @@ The patient's name and birth date are at the top. Under that there's a box named
 | Health problems | 5 (4 past) | 5 (2 past) |
 | Vaccines | 7 | 10 |
 
-Last tested from the first step to the last on December 26, 2026, on the live app. Anyone can change the data in this sandbox, so your numbers can be a little different.
+Last tested from the first step to the last on December 27, 2026, on the live app, on my iPhone. Anyone can change the data in this sandbox, so your numbers can be a little different.
 
 **If something goes wrong**
 
@@ -216,7 +216,7 @@ If the `state` value doesn't match, the sign-in didn't start in this tab, and th
 - It only does standalone launch.
 - It can't change the clinic's record.
 - Sign out clears the tab, but this sandbox has no way to cancel a token early. The token ends by itself after one hour.
-- It was tested in Chromium at phone and desktop sizes, and in Firefox and WebKitGTK in a wide and a narrow window. It wasn't tested in Safari itself, on a real phone, or with a front desk scanner.
+- It was tested in Safari on my iPhone, in Chromium at phone and desktop sizes, and in Firefox and WebKitGTK in a wide and a narrow window. It wasn't tested with a front desk scanner.
 
 ---
 
